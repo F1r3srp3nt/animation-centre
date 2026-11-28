@@ -21,6 +21,12 @@ public struct PackError: Error, Equatable, LocalizedError, CustomStringConvertib
         case sizeMismatch = 21
         case insecureURL = 22
         case network = 23
+        // Animation package v1 additions (HCGAnimationFormat)
+        case unsupportedMediaType = 30 // file content or extension not on the allowlist
+        case limitExceeded = 31        // a size, count or duration limit
+        case dependency = 32           // missing, wrong-kind or circular asset dependency
+        case undeclaredFile = 33       // a file in the package folder that the manifest does not list
+        case invalidControl = 34       // a command, trigger or parameter that the package does not declare
     }
 
     public let code: Code
