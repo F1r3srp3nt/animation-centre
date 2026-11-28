@@ -1,0 +1,33 @@
+== HCG Server: d36efba STATUS: Windows x64 section (implemented, tested, package hashes, not verified yet)
+ok api v1 agent 0.1.0
+approved <out>/work/server-library as root_27e30307121984b892 ("Animation Library", originals) — verified: true
+PASS logical name animation/library resolves to root_27e30307121984b892
+== 1. project → package
+wrote <out>/work/Orbit.hcgstudio
+imported clip as video-2448eed658 (8051865 bytes, sha256 1afcb16d0984…)
+✅ macos.center: Library, preview and animated desktop on every display (macOS 14.0+).
+✅ macos.embedded: HCGAnimationPlayer view with play/pause/stop/seek, triggers and parameters (macOS 14.0+).
+🟡 ios.embedded: The iOS adapter is compiled in CI but has not been run on an iPhone or iPad yet. Video planes on iOS are untested.
+exported HCG Orbit 1.0.0 → <out>/work/export/HCG Orbit.hcganim
+valid: HCG Orbit 1.0.0 (8D4F5C2A-6B1E-4A97-9D33-1F0E2C7B5A10), 2 assets, 8059252 bytes, all SHA-256 verified
+== 2. upload, browse, download, compare
+uploaded → packages/HCG-Orbit-1.0.0.hcganim (every file committed with a verified SHA-256)
+PASS uploaded 7.8M in 2+ chunks
+PASS HCG Server's activity log records client-verified SHA-256 commits
+packages/HCG-Orbit-1.0.0.hcganim	HCG Orbit	1.0.0	8D4F5C2A-6B1E-4A97-9D33-1F0E2C7B5A10	8059252 bytes
+PASS browse lists the package with its manifest
+downloaded and verified HCG Orbit 1.0.0 → <out>/work/library/HCG-Orbit-1.0.0.hcganim
+PASS downloaded package is byte-identical to the export
+valid: HCG Orbit 1.0.0 (8D4F5C2A-6B1E-4A97-9D33-1F0E2C7B5A10), 2 assets, 8059252 bytes, all SHA-256 verified
+PASS no staging folders left in the library
+== 3. refusals
+PASS re-upload refused: hcganim: HCG-Orbit-1.0.0.hcganim is already on the server. Export a new version, or choose to replace it.
+PASS wrong token refused: hcganim: HCG Server refused the admin token. Copy it again with `hcg-agent admin-url`.
+PASS non-loopback URL refused before any request
+PASS tampered file refused: hcganim: packages/HCG-Orbit-1.0.0.hcganim/media/video-2448eed658.mp4 on the server does not match the package manifest.
+PASS library unchanged after the refused download
+packages/Half-1.0.0.hcganim	(unavailable: Incomplete upload (no manifest).)
+packages/HCG-Orbit-1.0.0.hcganim	HCG Orbit	1.0.0	8D4F5C2A-6B1E-4A97-9D33-1F0E2C7B5A10	8059252 bytes
+PASS incomplete upload listed as unavailable, never downloaded
+== all HCG Server transfer checks passed
+(run on Linux x86_64, Swift 6.1.3 static hcganim, Go 1.25.4 hcg-agent built from HCG-Server d36efba, 2026-11-28T23:55:57Z)
