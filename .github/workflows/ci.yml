@@ -38,12 +38,41 @@ jobs:
           .build/release/hcgpack validate ../../Samples/OrbitalCommand.hcgpack
           .build/release/hcgpack validate-catalog ../../catalog/catalog.json
           .build/release/hcgpack validate-catalog ../../Samples/catalog.local.json
+      - name: hcganim — sample project → package → validate, evaluate, compatibility (Linux)
+        working-directory: Packages/HCGAnimationKit
+        run: |
+          swift build -c release --product hcganim
+          T="$RUNNER_TEMP/hcganim"; rm -rf "$T"; mkdir -p "$T"
+          .build/release/hcganim sample-project "$T/Orbit.hcgstudio"
+          .build/release/hcganim export "$T/Orbit.hcgstudio" "$T/HCG Orbit.hcganim" --created 2026-11-28T00:00:00Z
+          .build/release/hcganim validate "$T/HCG Orbit.hcganim"
+          .build/release/hcganim validate ../../Samples/HCGOrbit.hcganim
+          diff -r "$T/HCG Orbit.hcganim" ../../Samples/HCGOrbit.hcganim && echo "the committed sample package is reproducible"
+          .build/release/hcganim eval ../../Samples/HCGOrbit.hcganim 1 accent=#FF0000 | head -30
+          .build/release/hcganim compat ../../Samples/HCGOrbit.hcganim
       - name: Compatibility table in the docs matches the data the app shows
         run: scripts/check-compatibility-doc.sh
       - name: Python validator (independent implementation, JSON Schemas)
         run: |
           pip install --quiet "jsonschema>=4.18"
           python3 scripts/validate_pack.py Samples/OrbitalCommand.hcgpack --catalog catalog/catalog.json --catalog Samples/catalog.local.json
+
+  player-sdk-apple:
+    # The shared player (HCGAnimationPlayer) for macOS and its iOS adapter (compiled for the iOS Simulator; not run).
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host
+        run: sw_vers; xcodebuild -version; swift --version
+      - name: Build every HCGAnimationKit target for macOS (warnings listed)
+        working-directory: Packages/HCGAnimationKit
+        run: swift build 2>&1 | tee build.log; grep -c "warning:" build.log || true
+      - name: Compile HCGAnimationPlayer for iOS (generic iOS Simulator)
+        working-directory: Packages/HCGAnimationKit
+        run: |
+          xcodebuild -scheme HCGAnimationPlayer -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd-ios" build CODE_SIGNING_ALLOWED=NO | tail -20
 
   macos:
     runs-on: macos-latest

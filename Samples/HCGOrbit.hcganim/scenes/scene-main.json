@@ -1,0 +1,391 @@
+{
+  "background": {
+    "color": "#080D14"
+  },
+  "bindings": [
+    {
+      "parameter": "speed",
+      "property": "playback.rate"
+    },
+    {
+      "node": "node-moon",
+      "parameter": "accent",
+      "property": "material.color"
+    }
+  ],
+  "camera": {
+    "fieldOfView": 45,
+    "position": [
+      0,
+      1.8,
+      5.5
+    ],
+    "target": [
+      0,
+      0,
+      0
+    ]
+  },
+  "duration": 4,
+  "format": "com.hakmicapitalgroup.animation-scene",
+  "formatVersion": 1,
+  "frameRate": 60,
+  "id": "scene-main",
+  "lights": [
+    {
+      "color": "#8C99B3",
+      "id": "light-ambient",
+      "intensity": 400,
+      "kind": "ambient",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "color": "#FFFFFF",
+      "id": "light-key",
+      "intensity": 1200,
+      "kind": "directional",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        -45,
+        35,
+        0
+      ]
+    }
+  ],
+  "name": "Orbit",
+  "nodes": [
+    {
+      "geometry": {
+        "chamfer": 0,
+        "depth": 1,
+        "height": 6,
+        "kind": "plane",
+        "pipeRadius": 0.15,
+        "radius": 0.5,
+        "width": 6
+      },
+      "id": "node-floor",
+      "material": {
+        "color": "#1B2230",
+        "metalness": 0,
+        "roughness": 0.9
+      },
+      "name": "Floor",
+      "opacity": 1,
+      "transform": {
+        "position": [
+          0,
+          -1,
+          0
+        ],
+        "rotation": [
+          -90,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "geometry": {
+        "chamfer": 0.08,
+        "depth": 1.1,
+        "height": 1.1,
+        "kind": "box",
+        "pipeRadius": 0.15,
+        "radius": 0.5,
+        "width": 1.1
+      },
+      "id": "node-cube",
+      "material": {
+        "color": "#E8B23A",
+        "metalness": 0.6,
+        "roughness": 0.3
+      },
+      "name": "Cube",
+      "opacity": 1,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "id": "node-pivot",
+      "material": {
+        "color": "#D9A833",
+        "metalness": 0.1,
+        "roughness": 0.45
+      },
+      "name": "Orbit Pivot",
+      "opacity": 1,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "geometry": {
+        "chamfer": 0,
+        "depth": 1,
+        "height": 1,
+        "kind": "sphere",
+        "pipeRadius": 0.15,
+        "radius": 0.3,
+        "width": 1
+      },
+      "id": "node-moon",
+      "material": {
+        "color": "#2EC4B6",
+        "metalness": 0.1,
+        "roughness": 0.4
+      },
+      "name": "Moon",
+      "opacity": 1,
+      "parent": "node-pivot",
+      "transform": {
+        "position": [
+          1.9,
+          0.2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "geometry": {
+        "chamfer": 0,
+        "depth": 1,
+        "height": 1,
+        "kind": "torus",
+        "pipeRadius": 0.05,
+        "radius": 1.5,
+        "width": 1
+      },
+      "id": "node-ring",
+      "material": {
+        "color": "#FF6B6B",
+        "emission": "#401010",
+        "metalness": 0.3,
+        "roughness": 0.5
+      },
+      "name": "Ring",
+      "opacity": 1,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          75,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    }
+  ],
+  "tracks": [
+    {
+      "id": "track-cube-rot",
+      "keyframes": [
+        {
+          "easing": "linear",
+          "time": 0,
+          "value": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "easing": "linear",
+          "time": 4,
+          "value": [
+            0,
+            360,
+            0
+          ]
+        }
+      ],
+      "node": "node-cube",
+      "property": "transform.rotation"
+    },
+    {
+      "id": "track-cube-pos",
+      "keyframes": [
+        {
+          "easing": "easeInOut",
+          "time": 0,
+          "value": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "easing": "easeInOut",
+          "time": 2,
+          "value": [
+            0,
+            0.45,
+            0
+          ]
+        },
+        {
+          "easing": "easeInOut",
+          "time": 4,
+          "value": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "node": "node-cube",
+      "property": "transform.position"
+    },
+    {
+      "id": "track-pivot-rot",
+      "keyframes": [
+        {
+          "easing": "linear",
+          "time": 0,
+          "value": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "easing": "linear",
+          "time": 4,
+          "value": [
+            0,
+            -720,
+            0
+          ]
+        }
+      ],
+      "node": "node-pivot",
+      "property": "transform.rotation"
+    },
+    {
+      "id": "track-ring-scale",
+      "keyframes": [
+        {
+          "easing": "easeInOut",
+          "time": 0,
+          "value": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "easing": "easeInOut",
+          "time": 2,
+          "value": [
+            1.15,
+            1.15,
+            1.15
+          ]
+        },
+        {
+          "easing": "easeInOut",
+          "time": 4,
+          "value": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "node": "node-ring",
+      "property": "transform.scale"
+    },
+    {
+      "id": "track-cube-color",
+      "keyframes": [
+        {
+          "easing": "easeInOut",
+          "time": 0,
+          "value": "#E8B23A"
+        },
+        {
+          "easing": "easeInOut",
+          "time": 2,
+          "value": "#F5D06F"
+        },
+        {
+          "easing": "easeInOut",
+          "time": 4,
+          "value": "#E8B23A"
+        }
+      ],
+      "node": "node-cube",
+      "property": "material.color"
+    }
+  ]
+}

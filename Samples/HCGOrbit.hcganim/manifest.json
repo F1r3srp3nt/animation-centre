@@ -1,0 +1,107 @@
+{
+  "assets": [
+    {
+      "bytes": 6683,
+      "dependencies": [],
+      "file": "scenes/scene-main.json",
+      "id": "scene-main",
+      "kind": "scene",
+      "sha256": "84fb20e92797b15e5bfd4cbed50b667636a92be67bcafd8f1867d611c370b2f3"
+    }
+  ],
+  "controls": {
+    "parameters": [
+      {
+        "default": 1,
+        "id": "speed",
+        "max": 4,
+        "min": 0.25,
+        "name": "Speed",
+        "type": "scalar"
+      },
+      {
+        "default": "#2EC4B6",
+        "id": "accent",
+        "name": "Accent colour",
+        "type": "color"
+      }
+    ],
+    "triggers": [
+      {
+        "actions": [
+          {
+            "command": "seek",
+            "time": 0
+          },
+          {
+            "command": "play"
+          }
+        ],
+        "event": "app.play",
+        "id": "app-play"
+      },
+      {
+        "actions": [
+          {
+            "command": "pause"
+          }
+        ],
+        "event": "app.pause",
+        "id": "app-pause"
+      },
+      {
+        "actions": [
+          {
+            "command": "play"
+          }
+        ],
+        "event": "app.resume",
+        "id": "app-resume"
+      },
+      {
+        "actions": [
+          {
+            "command": "stop"
+          }
+        ],
+        "event": "app.stop",
+        "id": "app-stop"
+      }
+    ]
+  },
+  "created": "2026-11-28T00:00:00Z",
+  "entry": "scene-main",
+  "format": "com.hakmicapitalgroup.animation-package",
+  "formatVersion": 1,
+  "generator": {
+    "app": "Animation Studio ⭐",
+    "version": "0.2.0"
+  },
+  "id": "8D4F5C2A-6B1E-4A97-9D33-1F0E2C7B5A10",
+  "name": "HCG Orbit",
+  "playback": {
+    "autoplay": true,
+    "duration": 4,
+    "frameRate": 60,
+    "loop": true,
+    "lowPower": "still",
+    "rate": 1,
+    "reduceMotion": "still",
+    "scaling": "fill",
+    "stillTime": 1
+  },
+  "requires": {
+    "engineVersion": 1,
+    "features": [
+      "scene3d",
+      "parameters",
+      "triggers"
+    ],
+    "targets": [
+      "macos.center",
+      "macos.embedded",
+      "ios.embedded"
+    ]
+  },
+  "version": "1.0.0"
+}
