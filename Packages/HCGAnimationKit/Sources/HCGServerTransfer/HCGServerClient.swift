@@ -37,6 +37,10 @@ public struct HCGServerError: Error, Equatable, LocalizedError, CustomStringConv
     public var code: String
     public var message: String
 
+    public init(status: Int, code: String, message: String) {
+        self.status = status; self.code = code; self.message = message
+    }
+
     public var errorDescription: String? { message }
     public var description: String { "\(code) (\(status)): \(message)" }
 
