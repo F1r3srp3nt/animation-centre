@@ -103,14 +103,14 @@ final class PackageLibrary: ObservableObject {
             codec = String(bytes: [24, 16, 8, 0].map { UInt8((c >> $0) & 0xFF) }, encoding: .ascii)
         }
         let poster = await PosterFrame.png(of: url, at: min(1, duration / 2))
-        let media = MediaInfo(width: abs(size.width).rounded(), height: abs(size.height).rounded(),
+        let media = HCGAnimationFormat.MediaInfo(width: abs(size.width).rounded(), height: abs(size.height).rounded(),
                               duration: (duration * 1000).rounded() / 1000, codec: codec)
         var files = [PackageBuild.FileItem(assetID: "video-main", kind: .video, source: url, file: "media/video.\(ext)", media: media)]
         var posterID: String?
         if let png = poster.data {
             posterID = "image-poster"
             files.append(PackageBuild.FileItem(assetID: "image-poster", kind: .image, data: png, file: "poster.png",
-                                               media: MediaInfo(width: poster.width, height: poster.height)))
+                                               media: HCGAnimationFormat.MediaInfo(width: poster.width, height: poster.height)))
         }
         let name = url.deletingPathExtension().lastPathComponent
         let build = PackageBuild(id: UUID().uuidString, version: "1.0.0", name: name,

@@ -1,15 +1,46 @@
-# HCG Animation Center
+# Animation Studio ⭐ and Animation Center - macOS
 
-Animated backgrounds from your own clips — **Mac studio and desktop player** first, with a **portable animation
-pack** that travels to the iOS project, HCG apps built with HCG Executable Maker, and (later) Windows, Linux, Android
-and the web. By Hakmi Capital Group.
+Two connected HCG products by Hakmi Capital Group, with one shared animation format and one embeddable player:
 
-**Milestone 1 (this branch):** Mac app, pack format + sample pack, Maker-built demo, one-item online catalog.
-Release and publishing stay manual: nothing here signs with a Developer ID, notarises, uploads or hosts anything.
+- **Animation Studio ⭐** — the creation and management hub: projects, asset library, scene hierarchy, 3D viewport,
+  inspector, keyframe timeline, previews, export of versioned animation packages with a target compatibility check,
+  and an HCG Server panel for approved, verified asset transfer.
+- **Animation Center - macOS** — the playback, desktop-personalisation and app-integration companion: package and
+  video library, previews with declarative controls, animated desktop on all or chosen displays (3D or video),
+  pause/resume/stop, Reduce Motion / Low Power / heat handling, and an honest capability report.
+- **HCGAnimationPlayer** — the shared player/SDK HCG apps embed (AppKit, SwiftUI, iOS adapter); `Samples/EmbedDemo`
+  starts a package from a button.
+
+Start here: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · format: [docs/ANIMATION-PACKAGE.md](docs/ANIMATION-PACKAGE.md)
+· HCG Server/Connect handoff: [docs/HCG-SERVER-INTEGRATION.md](docs/HCG-SERVER-INTEGRATION.md) · what macOS allows
+(Lock Screen, screen saver, wallpaper): [docs/MACOS-SYSTEM-SURFACES.md](docs/MACOS-SYSTEM-SURFACES.md).
+
+Everything works offline. Nothing here signs with a Developer ID, notarises, publishes or hosts anything; releases
+stay manual. The existing iOS project is not modified, and the first milestone below (video packs) is unchanged.
+
+```bash
+scripts/build-mac-apps.sh all
+```
+
+```bash
+open "build/Animation Studio ⭐.app"
+```
+
+```bash
+open "build/Animation Center - macOS.app"
+```
+
+Portable core on any machine with Swift 5.9+ (macOS or Linux):
+
+```bash
+cd Packages/HCGAnimationKit && swift test
+```
+
+## Milestone 1 — video packs (unchanged)
 
 | | |
 |---|---|
-| Mac app | `Apps/HCGAnimationCenter` — SwiftUI editor (library, large live preview, trim, speed, loop, fill/fit/crop, poster frame, four placements), **Apply to Desktop**, menu bar pause / resume / stop, keep-playing-when-editor-closes, still-frame fallback (Reduce Motion, Low Power, heat, unplayable video), catalog |
+| Mac app | `Apps/HCGAnimationCenter` (now Animation Center - macOS) — SwiftUI editor (library, large live preview, trim, speed, loop, fill/fit/crop, poster frame, four placements), **Apply to Desktop**, menu bar pause / resume / stop, keep-playing-when-editor-closes, still-frame fallback (Reduce Motion, Low Power, heat, unplayable video), catalog |
 | Pack format | `Packages/HCGAnimationKit` — `HCGAnimationPack` (Foundation only; builds and tests on Linux), the vendored C rules from the iOS project, `HCGPackPlayer` (AppKit + AVFoundation renderer), `hcgpack` CLI. Spec: [docs/PACK-FORMAT.md](docs/PACK-FORMAT.md) |
 | Sample pack | [`Samples/OrbitalCommand.hcgpack`](Samples/OrbitalCommand.hcgpack) — **stand-in** 4K clip (see below) |
 | Maker demo | [`Samples/MakerDemo`](Samples/MakerDemo) — a tiny app built **through HCG Executable Maker** that plays the pack as its background: [docs/MAKER-INTEGRATION.md](docs/MAKER-INTEGRATION.md) |
@@ -27,7 +58,7 @@ scripts/build-app.sh
 ```
 
 ```bash
-open "build/HCG Animation Center.app"
+open "build/Animation Center - macOS.app"
 ```
 
 The sample *HCG Orbital Command* is in the library on first launch. Import your own MP4, MOV or GIF with **Import…**

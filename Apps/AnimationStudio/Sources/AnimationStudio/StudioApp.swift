@@ -23,13 +23,18 @@ struct AnimationStudioApp: App {
     @ObservedObject private var model = StudioModel.shared
 
     var body: some Scene {
-        Window("Animation Studio ⭐", id: "main") {
-            ContentView()
-                .environmentObject(model)
-                .frame(minWidth: 1100, minHeight: 700)
-                .preferredColorScheme(.dark)
+        // The main window is an AppKit window hosting SwiftUI (created by the app delegate), which opens reliably
+        // however the app is launched; this scene carries the menus and the Settings window.
+        Settings {
+            Form {
+                LabeledContent("Drafts", value: StudioPaths.drafts.path)
+                LabeledContent("Exports", value: StudioPaths.exports.path)
+                LabeledContent("HCG Server downloads", value: StudioPaths.downloads.path)
+                LabeledContent("Version", value: StudioInfo.version)
+            }
+            .padding(20)
+            .frame(width: 560)
         }
-        .defaultSize(width: 1440, height: 900)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Project") { model.newProject() }.keyboardShortcut("n")
@@ -60,11 +65,35 @@ struct AnimationStudioApp: App {
     }
 }
 
-final class StudioAppDelegate: NSObject, NSApplicationDelegate {
+final class StudioAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private var mainWindow: NSWindow?
+
+    @MainActor
+    func showMainWindow() {
+        if let w = mainWindow { w.makeKeyAndOrderFront(nil); return }
+        let root = ContentView()
+            .environmentObject(StudioModel.shared)
+            .frame(minWidth: 1100, minHeight: 700)
+            .preferredColorScheme(.dark)
+        let w = NSWindow(contentViewController: NSHostingController(rootView: root))
+        w.title = "Animation Studio ⭐"
+        w.setContentSize(NSSize(width: 1440, height: 900))
+        w.styleMask.insert(.fullSizeContentView)
+        w.isReleasedWhenClosed = false
+        w.delegate = self
+        w.setFrameAutosaveName("AnimationStudioMain")
+        w.center()
+        mainWindow = w
+        w.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
         NSApp.appearance = NSAppearance(named: .darkAqua)
+        NSApp.setActivationPolicy(.regular)
         MainActor.assumeIsolated {
+            showMainWindow()
             let model = StudioModel.shared
             if args.contains("--self-test") {
                 Task { @MainActor in
@@ -85,6 +114,11 @@ final class StudioAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MainActor.assumeIsolated { showMainWindow() }
+        return true
+    }
 }
 
 struct ContentView: View {

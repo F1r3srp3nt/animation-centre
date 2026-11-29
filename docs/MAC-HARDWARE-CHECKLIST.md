@@ -8,7 +8,7 @@ and keep `events.log` (path below) with the results.
 ## 0. Get the build
 
 Either download the `hcg-animation-center-mac` artifact from the latest green CI run (it is ad-hoc signed and not
-notarised, so the first open needs right-click → **Open**, or `xattr -dr com.apple.quarantine "HCG Animation Center.app"`),
+notarised, so the first open needs right-click → **Open**, or `xattr -dr com.apple.quarantine "Animation Center - macOS.app"`),
 or build it yourself:
 
 ```bash
@@ -20,7 +20,7 @@ cd animation-centre && scripts/build-app.sh
 ```
 
 ```bash
-open "build/HCG Animation Center.app"
+open "build/Animation Center - macOS.app"
 ```
 
 Event log: `~/Library/Application Support/HCG Animation Center/Logs/events.log` (menu bar → *Show Event Log*).
@@ -28,7 +28,7 @@ Event log: `~/Library/Application Support/HCG Animation Center/Logs/events.log` 
 ## 1. Automated self-test on the real machine
 
 ```bash
-"build/HCG Animation Center.app/Contents/MacOS/HCGAnimationCenter" --self-test --report ~/Desktop/hcg-self-test.json --screenshots ~/Desktop/hcg-screens
+"build/Animation Center - macOS.app/Contents/MacOS/HCGAnimationCenter" --self-test --report ~/Desktop/hcg-self-test.json --screenshots ~/Desktop/hcg-screens
 ```
 
 It uses its own temporary library and settings. macOS may ask for **Screen Recording** permission for the screenshot
