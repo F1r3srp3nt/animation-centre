@@ -1,0 +1,155 @@
+//
+//  StudioApp.swift
+//  Animation Studio ⭐ — Hakmi Capital Group
+//
+//  Command-line options:
+//    --self-test --out DIR [--media clip.mp4] [--report file.json]   build, animate, save, reopen, export; exit
+//    --open-sample                                                   start with the HCG Orbit sample project
+//    --open PATH.hcgstudio                                           open a project
+//
+
+import AppKit
+import HCGAnimationFormat
+import HCGStudioCore
+import SwiftUI
+
+extension StudioModel {
+    static let shared = StudioModel()
+}
+
+@main
+struct AnimationStudioApp: App {
+    @NSApplicationDelegateAdaptor(StudioAppDelegate.self) private var delegate
+    @ObservedObject private var model = StudioModel.shared
+
+    var body: some Scene {
+        Window("Animation Studio ⭐", id: "main") {
+            ContentView()
+                .environmentObject(model)
+                .frame(minWidth: 1100, minHeight: 700)
+                .preferredColorScheme(.dark)
+        }
+        .defaultSize(width: 1440, height: 900)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("New Project") { model.newProject() }.keyboardShortcut("n")
+                Button("New Project from Sample (HCG Orbit)") { model.newSampleProject() }
+                Button("Open Project…") { model.openWithPanel() }.keyboardShortcut("o")
+            }
+            CommandGroup(replacing: .saveItem) {
+                Button("Save") { model.save() }.keyboardShortcut("s")
+                Button("Save As…") { model.saveAs() }.keyboardShortcut("s", modifiers: [.command, .shift])
+                Divider()
+                Button("Import Video or Image…") { model.importMedia() }.keyboardShortcut("i")
+                Button("Export Animation Package…") { model.showExport = true }.keyboardShortcut("e")
+                Button("HCG Server…") { model.showServer = true }
+            }
+            CommandMenu("Object") {
+                ForEach([GeometryKind.box, .sphere, .cylinder, .cone, .torus, .plane], id: \.self) { k in
+                    Button("Add \(k.title)") { model.addObject(k) }
+                }
+                Button("Add Group") { var id = ""; model.edit { id = $0.addGroup() }; model.selection = id }
+                Divider()
+                Button("Delete Selected Object") { model.deleteSelection() }.keyboardShortcut(.delete, modifiers: [.command])
+            }
+            CommandMenu("Playback") {
+                Button("Play / Pause") { model.transport.toggle() }
+                Button("Rewind") { model.transport.stop() }.keyboardShortcut(.leftArrow, modifiers: [.command])
+            }
+        }
+    }
+}
+
+final class StudioAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = CommandLine.arguments
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        MainActor.assumeIsolated {
+            let model = StudioModel.shared
+            if args.contains("--self-test") {
+                Task { @MainActor in
+                    let code = await StudioSelfTest.run(model: model, arguments: args)
+                    exit(code)
+                }
+                return
+            }
+            if args.contains("--open-sample") { model.newSampleProject() }
+            if let i = args.firstIndex(of: "--open"), i + 1 < args.count { model.open(URL(fileURLWithPath: args[i + 1])) }
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated {
+            for u in urls where u.pathExtension == ProjectFormat.fileExtension { StudioModel.shared.open(u) }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+struct ContentView: View {
+    @EnvironmentObject var model: StudioModel
+    @State private var showInspector = true
+
+    var body: some View {
+        NavigationSplitView {
+            SidebarView()
+                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 360)
+        } detail: {
+            VSplitView {
+                Viewport(model: model, transport: model.transport)
+                    .frame(minHeight: 320)
+                    .overlay(alignment: .topLeading) {
+                        Text("Drag to orbit · scroll to zoom · click to select")
+                            .font(.caption2).foregroundStyle(.secondary).padding(8)
+                    }
+                TimelineView(transport: model.transport)
+                    .frame(minHeight: 150, idealHeight: 210)
+            }
+            .inspector(isPresented: $showInspector) {
+                InspectorView(transport: model.transport)
+                    .inspectorColumnWidth(min: 290, ideal: 330, max: 440)
+            }
+        }
+        .navigationTitle(model.title)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Menu {
+                    ForEach([GeometryKind.box, .sphere, .cylinder, .cone, .torus, .plane], id: \.self) { k in
+                        Button(k.title) { model.addObject(k) }
+                    }
+                } label: { Label("Add Object", systemImage: "plus.square.on.square") }
+                    .help("Add a 3D object")
+                Button { model.importMedia() } label: { Label("Import", systemImage: "square.and.arrow.down") }
+                    .help("Import a video or image (2D media in the 3D scene)")
+                Button { model.transport.toggle() } label: {
+                    Label("Play", systemImage: model.transport.isPlaying ? "pause.fill" : "play.fill")
+                }
+                .help("Preview playback")
+                Button { model.showServer = true } label: { Label("HCG Server", systemImage: "server.rack") }
+                    .help("Browse and transfer approved animation packages")
+                Button { model.showExport = true } label: { Label("Export", systemImage: "shippingbox") }
+                    .help("Export a versioned animation package")
+                Button { showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let b = model.banner {
+                HStack {
+                    Image(systemName: b.isError ? "exclamationmark.triangle.fill" : "checkmark.circle")
+                    Text(b.text).lineLimit(3).textSelection(.enabled)
+                    Button { model.banner = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless)
+                }
+                .padding(10)
+                .background(b.isError ? Color.red.opacity(0.85) : Color.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+                .padding(.bottom, 230)
+                .task(id: b) {
+                    try? await Task.sleep(nanoseconds: 6_000_000_000)
+                    if model.banner == b { model.banner = nil }
+                }
+            }
+        }
+        .sheet(isPresented: $model.showExport) { ExportSheet().environmentObject(model) }
+        .sheet(isPresented: $model.showServer) { ServerPanel().environmentObject(model) }
+    }
+}

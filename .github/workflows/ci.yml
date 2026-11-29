@@ -82,6 +82,54 @@ jobs:
           xcodebuild -scheme HCGAnimationPlayer -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd-ios" build CODE_SIGNING_ALLOWED=NO | tail -20
 
+  pipeline:
+    # The vertical slice on a real macOS GUI session, one stage feeding the next:
+    #   Animation Studio ⭐ builds an animated 3D scene, saves, reopens and exports a package
+    #   → Animation Center - macOS opens and plays that package (preview + desktop), then a video as desktop wallpaper
+    #   → HCG Embed Demo embeds the package and starts it from a button
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host
+        run: |
+          sw_vers; uname -m; xcodebuild -version
+          system_profiler SPDisplaysDataType | sed -n '1,30p' || true
+          defaults write com.apple.universalaccess reduceMotion -bool false 2>&1 || echo "(cannot change Reduce Motion on this image)"
+          mkdir -p "$OUT/screens"
+      - name: Build Animation Studio ⭐
+        run: scripts/build-mac-apps.sh studio --output "$OUT"
+      - name: Animation Studio ⭐ self-test — create, animate, preview, import video, save, reopen, compatibility, export
+        timeout-minutes: 10
+        run: |
+          APP="$OUT/Animation Studio ⭐.app"
+          ANIMATION_STUDIO_HOME="$RUNNER_TEMP/studio-home" "$APP/Contents/MacOS/AnimationStudio" --self-test \
+            --out "$OUT/studio" --media Samples/OrbitalCommand.hcgpack/media.mp4 --report "$OUT/studio-self-test.json"
+          cat "$OUT/studio-self-test.json"
+          ls -la "$OUT/studio" "$OUT/studio/Self Test Scene.hcganim"
+      - name: Animation Studio ⭐ launched normally with the sample project (screenshot)
+        run: |
+          APP="$OUT/Animation Studio ⭐.app"
+          ANIMATION_STUDIO_HOME="$RUNNER_TEMP/studio-home2" open -n "$APP" --args --open-sample
+          sleep 10
+          screencapture -x "$OUT/screens/studio-launch.png"
+          osascript -e 'tell application id "com.hakmicapitalgroup.animationstudio" to quit' || pkill -f AnimationStudio
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: animation-pipeline
+          path: |
+            ${{ github.workspace }}/out/*.json
+            ${{ github.workspace }}/out/*.txt
+            ${{ github.workspace }}/out/screens
+            ${{ github.workspace }}/out/studio
+            ${{ github.workspace }}/out/center
+          if-no-files-found: warn
+          retention-days: 14
+
   macos:
     runs-on: macos-latest
     timeout-minutes: 60
