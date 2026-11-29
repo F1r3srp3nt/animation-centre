@@ -45,7 +45,7 @@ final class DesktopWindow: NSWindow {
         backgroundColor = .black
         animationBehavior = .none
         isExcludedFromWindowsMenu = true
-        title = "HCG Animation Center Desktop"
+        title = "Animation Center - macOS Desktop (video pack)"
         contentView = playerView
         setFrame(target.frame, display: false)
         occlusionToken = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification,

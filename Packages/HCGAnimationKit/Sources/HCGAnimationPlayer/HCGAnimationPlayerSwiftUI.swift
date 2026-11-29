@@ -5,7 +5,7 @@
 //  SwiftUI surface of the player:
 //
 //      @StateObject var player = HCGAnimationPlayerController()
-//      HCGAnimationPlayer(controller: player)
+//      HCGAnimationView(controller: player)
 //          .onAppear { try? player.load(packageAt: url, autoplay: false) }
 //      Button("Launch") { player.trigger("app.play") }
 //
@@ -77,7 +77,7 @@ public final class HCGAnimationPlayerController: ObservableObject {
 }
 
 #if canImport(AppKit)
-public struct HCGAnimationPlayer: NSViewRepresentable {
+public struct HCGAnimationView: NSViewRepresentable {
     @ObservedObject var controller: HCGAnimationPlayerController
     public init(controller: HCGAnimationPlayerController) { self.controller = controller }
     public func makeNSView(context: Context) -> HCGAnimationPlayerView {
@@ -88,7 +88,7 @@ public struct HCGAnimationPlayer: NSViewRepresentable {
     public func updateNSView(_ nsView: HCGAnimationPlayerView, context: Context) {}
 }
 #else
-public struct HCGAnimationPlayer: UIViewRepresentable {
+public struct HCGAnimationView: UIViewRepresentable {
     @ObservedObject var controller: HCGAnimationPlayerController
     public init(controller: HCGAnimationPlayerController) { self.controller = controller }
     public func makeUIView(context: Context) -> HCGAnimationPlayerView {

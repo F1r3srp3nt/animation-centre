@@ -1,6 +1,6 @@
 // swift-tools-version:5.9
 //
-// HCG Animation Center for Mac — the studio (editor, library, catalog) and the desktop player with its menu bar
+// Animation Center - macOS (formerly "HCG Animation Center for Mac") — the video-pack editor (editor, library, catalog) and the desktop player with its menu bar
 // control. SwiftUI for the interface; AppKit + AVFoundation for playback (HCGPackPlayer). The pack format itself is
 // HCGAnimationPack, which has no UI dependencies.
 //
@@ -22,6 +22,9 @@ let package = Package(
             dependencies: [
                 .product(name: "HCGAnimationPack", package: "HCGAnimationKit"),
                 .product(name: "HCGPackPlayer", package: "HCGAnimationKit"),
+                .product(name: "HCGAnimationFormat", package: "HCGAnimationKit"),
+                .product(name: "HCGAnimationEngine", package: "HCGAnimationKit"),
+                .product(name: "HCGAnimationPlayer", package: "HCGAnimationKit"),
             ],
             path: "Sources/HCGAnimationCenter"
         ),

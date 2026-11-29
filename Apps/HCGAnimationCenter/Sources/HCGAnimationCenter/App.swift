@@ -1,6 +1,6 @@
 //
 //  App.swift
-//  HCG Animation Center for Mac — Hakmi Capital Group
+//  Animation Center - macOS — Hakmi Capital Group
 //
 //  SwiftUI app with a menu bar control (pause / resume / stop) and a Settings window. The editor window is an AppKit
 //  window hosting SwiftUI, so closing it can decide reliably whether the desktop animation keeps playing.
@@ -12,9 +12,14 @@
 //    --apply-sample                                         apply the sample pack to the desktop on launch
 //    --no-editor                                            start in the menu bar only
 //    --ignore-reduce-motion                                 test hook: play even if Reduce Motion is on
+//    --self-test-packages --package P.hcganim [--video V] --out DIR [--report F]
+//                                                           animation package checks (preview, desktop, video), exit
+//    --apply-package P.hcganim                              import a package and put it on the desktop
+//    --show-packages | --show-capabilities                  open those windows on launch
 //
 
 import AppKit
+import HCGAnimationFormat
 import HCGAnimationPack
 import SwiftUI
 
@@ -53,6 +58,8 @@ struct HCGAnimationCenterApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static weak var shared: AppDelegate?
     private var editorWindow: NSWindow?
+    private var packagesWindow: NSWindow?
+    private var capabilitiesWindow: NSWindow?
 
     override init() {
         super.init()
@@ -65,6 +72,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSApp.setActivationPolicy(.regular)
             Task { @MainActor in
                 let code = await SelfTest.run(arguments: args)
+                exit(code)
+            }
+            return
+        }
+        if args.contains("--self-test-packages") {
+            NSApp.setActivationPolicy(.regular)
+            Task { @MainActor in
+                let code = await PackageSelfTest.run(arguments: args)
                 exit(code)
             }
             return
@@ -88,11 +103,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if !args.contains("--no-resume") {
             model.resumeLastAppliedIfWanted()
         }
+        if let i = args.firstIndex(of: "--apply-package"), i + 1 < args.count {
+            do {
+                let item = try model.packages.importPackage(URL(fileURLWithPath: args[i + 1]))
+                model.applyPackageToDesktop(item)
+            } catch {
+                EventLog.shared.log("--apply-package: \(error.localizedDescription)")
+            }
+        }
         if !args.contains("--no-editor") {
             showEditor()
         } else {
             NSApp.setActivationPolicy(.accessory)
         }
+        if args.contains("--show-packages") { showPackages() }
+        if args.contains("--show-capabilities") { showCapabilities() }
     }
 
     @MainActor
@@ -106,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let host = NSHostingController(rootView: EditorView().environmentObject(model))
         let w = NSWindow(contentViewController: host)
-        w.title = "HCG Animation Center"
+        w.title = "Animation Center - macOS"
         w.setContentSize(NSSize(width: 1380, height: 860))
         w.minSize = NSSize(width: 1120, height: 720)
         w.styleMask.insert(.fullSizeContentView)
@@ -118,6 +143,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         w.center()
         editorWindow = w
         model.editorDidOpen()
+        w.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @MainActor
+    func showPackages() {
+        let model = AppModel.shared
+        if let w = packagesWindow { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+        let view = PackagesView(library: model.packages, desktop: model.sceneDesktop, preview: model.packagePreview)
+            .environmentObject(model)
+            .preferredColorScheme(.dark)
+        let w = NSWindow(contentViewController: NSHostingController(rootView: view))
+        w.title = "Animation Packages — Animation Center - macOS"
+        w.setContentSize(NSSize(width: 1180, height: 820))
+        w.isReleasedWhenClosed = false
+        w.setFrameAutosaveName("AnimationCenterPackages")
+        w.center()
+        packagesWindow = w
+        NSApp.setActivationPolicy(.regular)
+        w.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @MainActor
+    func showCapabilities() {
+        if let w = capabilitiesWindow { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+        let w = NSWindow(contentViewController: NSHostingController(rootView: CapabilityView().preferredColorScheme(.dark)))
+        w.title = "Capability Report — Animation Center - macOS"
+        w.setContentSize(NSSize(width: 760, height: 680))
+        w.isReleasedWhenClosed = false
+        w.center()
+        capabilitiesWindow = w
+        NSApp.setActivationPolicy(.regular)
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -151,6 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if AppModel.shared.desktop.status.isActive {
                 AppModel.shared.desktop.stop()
             }
+            AppModel.shared.sceneDesktop.stop()
         }
         EventLog.shared.log("quit")
     }

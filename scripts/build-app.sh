@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds "HCG Animation Center.app" (macOS 14+, ad-hoc signed) from Apps/HCGAnimationCenter.
+# Builds "Animation Center - macOS.app" (macOS 14+, ad-hoc signed) from Apps/HCGAnimationCenter.
 #
 #   scripts/build-app.sh                         # this Mac's architecture, into build/
 #   scripts/build-app.sh --universal             # arm64 + x86_64
@@ -31,7 +31,7 @@ echo "== swift build (release ${ARCHS[*]:-native})"
 swift build -c release --package-path "$PKG" --product HCGAnimationCenter ${ARCHS[@]+"${ARCHS[@]}"}
 BIN="$(swift build -c release --package-path "$PKG" --product HCGAnimationCenter ${ARCHS[@]+"${ARCHS[@]}"} --show-bin-path)"
 
-APP="$OUT/HCG Animation Center.app"
+APP="$OUT/Animation Center - macOS.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Samples"
 cp "$BIN/HCGAnimationCenter" "$APP/Contents/MacOS/HCGAnimationCenter"
@@ -39,6 +39,7 @@ sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" -e "s/__COMMIT__/$COMM
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp -R "$ROOT/Samples/OrbitalCommand.hcgpack" "$APP/Contents/Resources/Samples/"
 cp "$ROOT/Samples/catalog.local.json" "$APP/Contents/Resources/Samples/"
+cp -R "$ROOT/Samples/HCGOrbit.hcganim" "$APP/Contents/Resources/Samples/"
 
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"

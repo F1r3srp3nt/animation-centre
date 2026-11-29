@@ -168,6 +168,16 @@ struct MenuBarContent: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
+        if model.sceneDesktop.isActive {
+            Text("\(model.sceneDesktop.applied?.name ?? "") — \(model.sceneDesktop.statusText)")
+            if model.sceneDesktop.userPaused {
+                Button("Resume") { model.sceneDesktop.resume() }
+            } else {
+                Button("Pause") { model.sceneDesktop.pause() }
+            }
+            Button("Stop and Restore Desktop") { model.stopDesktop() }
+            Divider()
+        }
         Text(model.desktop.status.label)
         if let name = model.desktop.appliedName { Text(name) }
         Divider()
@@ -187,8 +197,10 @@ struct MenuBarContent: View {
         Toggle("Resume on Launch", isOn: $model.resumeOnLaunch)
         Divider()
         Button("Open Editor…") { AppDelegate.shared?.showEditor() }.keyboardShortcut("e")
+        Button("Animation Packages…") { AppDelegate.shared?.showPackages() }.keyboardShortcut("k")
+        Button("Capability Report…") { AppDelegate.shared?.showCapabilities() }
         Button("Show Event Log") { NSWorkspace.shared.open(model.paths.eventLog) }
         Divider()
-        Button("Quit HCG Animation Center") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit Animation Center - macOS") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }

@@ -187,6 +187,8 @@ struct EmptyLibraryView: View {
             Image(systemName: "film.stack").font(.system(size: 44)).foregroundStyle(HCG.cyan)
             Text("Import a clip to begin").font(.title2.weight(.semibold)).foregroundStyle(HCG.text)
             Text("MP4, MOV or GIF. Drop files here or choose them.").foregroundStyle(HCG.textSecondary)
+            Button("Animation Packages…") { AppDelegate.shared?.showPackages() }
+                .help("3D scenes from Animation Studio ⭐ and videos: preview, controls, desktop on chosen displays")
             Button("Import…") { model.chooseFilesToImport() }.buttonStyle(PrimaryButtonStyle())
         }
     }

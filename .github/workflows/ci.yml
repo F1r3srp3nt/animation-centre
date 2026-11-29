@@ -116,6 +116,56 @@ jobs:
           sleep 10
           screencapture -x "$OUT/screens/studio-launch.png"
           osascript -e 'tell application id "com.hakmicapitalgroup.animationstudio" to quit' || pkill -f AnimationStudio
+      - name: Build Animation Center - macOS and HCG Embed Demo
+        run: scripts/build-mac-apps.sh center --output "$OUT" && scripts/build-mac-apps.sh embed-demo --output "$OUT"
+      - name: Animation Center - macOS opens and plays the package Studio exported (preview, desktop, lock, Reduce Motion, video wallpaper)
+        timeout-minutes: 10
+        run: |
+          APP="$OUT/Animation Center - macOS.app"
+          HCG_ANIMATION_CENTER_HOME="$RUNNER_TEMP/center-home" "$APP/Contents/MacOS/HCGAnimationCenter" --self-test-packages \
+            --package "$OUT/studio/Self Test Scene.hcganim" --video Samples/OrbitalCommand.hcgpack/media.mp4 \
+            --out "$OUT/center" --report "$OUT/center-package-self-test.json" --ignore-reduce-motion
+          python3 -c "import json;d=json.load(open('$OUT/center-package-self-test.json'));[print(('PASS ' if c['ok'] else 'FAIL ')+c['name']+' — '+c['detail']) for c in d['checks']]"
+      - name: Desktop seen from outside the app — the exported 3D package behind the icons, then Stop
+        run: |
+          APP="$OUT/Animation Center - macOS.app"
+          osascript -e 'tell application "System Events" to keystroke "h" using {command down, option down}' 2>/dev/null || true
+          sleep 2
+          screencapture -x -m "$OUT/screens/package-1-before.png"
+          HCG_ANIMATION_CENTER_HOME="$RUNNER_TEMP/center-home2" open -n "$APP" --args --apply-package "$OUT/studio/Self Test Scene.hcganim" --no-editor --no-resume --ignore-reduce-motion
+          sleep 10
+          screencapture -x -m "$OUT/screens/package-2-playing.png"
+          sleep 1
+          screencapture -x -m "$OUT/screens/package-3-playing.png"
+          osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f "Animation Center - macOS.app/Contents/MacOS/HCGAnimationCenter"
+          sleep 3
+          screencapture -x -m "$OUT/screens/package-4-after-quit.png"
+          cat "$RUNNER_TEMP/center-home2/Logs/events.log" || true
+          v=$(python3 scripts/screen_diff.py "$OUT/screens/package-1-before.png" "$OUT/screens/package-2-playing.png")
+          m=$(python3 scripts/screen_diff.py "$OUT/screens/package-2-playing.png" "$OUT/screens/package-3-playing.png")
+          r=$(python3 scripts/screen_diff.py "$OUT/screens/package-1-before.png" "$OUT/screens/package-4-after-quit.png")
+          echo "differs from the normal desktop while playing: $v · changes between frames 1 s apart: $m · after quit vs before: $r" | tee "$OUT/desktop-package-diff.txt"
+          python3 -c "import sys; v,m,r=map(float,sys.argv[1:]); sys.exit(0 if v>0.02 and m>0.001 and r<0.02 else 1)" "$v" "$m" "$r"
+      - name: Animation Center - macOS packages window and capability report (screenshots)
+        run: |
+          APP="$OUT/Animation Center - macOS.app"
+          HCG_ANIMATION_CENTER_HOME="$RUNNER_TEMP/center-home3" open -n "$APP" --args --show-packages --show-capabilities --no-resume --ignore-reduce-motion
+          sleep 12
+          screencapture -x "$OUT/screens/center-packages-and-capabilities.png"
+          osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f HCGAnimationCenter
+      - name: HCG Embed Demo embeds the exported package and starts it from a button
+        timeout-minutes: 5
+        run: |
+          APP="$OUT/HCG Embed Demo.app"
+          "$APP/Contents/MacOS/HCGEmbedDemo" --package "$OUT/studio/Self Test Scene.hcganim" --self-check --ignore-reduce-motion \
+            --report "$OUT/embed-demo-studio-package.txt"
+          "$APP/Contents/MacOS/HCGEmbedDemo" --self-check --ignore-reduce-motion --report "$OUT/embed-demo-bundled-package.txt"
+          cp "$OUT"/embed-demo-playing.png "$OUT/screens/" 2>/dev/null || true
+      - name: Animation Center - macOS legacy self-test (video packs, desktop apply/stop x20) still passes
+        timeout-minutes: 20
+        run: |
+          APP="$OUT/Animation Center - macOS.app"
+          "$APP/Contents/MacOS/HCGAnimationCenter" --self-test --report "$OUT/center-legacy-self-test.json" --screenshots "$OUT/screens/legacy"
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -152,11 +202,11 @@ jobs:
         run: |
           swift build
           swift test
-      - name: Build HCG Animation Center.app (universal)
+      - name: Build Animation Center - macOS.app (universal)
         run: scripts/build-app.sh --universal --output "$OUT"
       - name: Inspect the app
         run: |
-          APP="$OUT/HCG Animation Center.app"
+          APP="$OUT/Animation Center - macOS.app"
           plutil -p "$APP/Contents/Info.plist"
           lipo -archs "$APP/Contents/MacOS/HCGAnimationCenter"
           vtool -show-build "$APP/Contents/MacOS/HCGAnimationCenter" | grep -E 'platform|minos|sdk'
@@ -165,12 +215,12 @@ jobs:
       - name: Self-test — library import, desktop apply/stop x20, displays, sleep/wake, policies, restore
         timeout-minutes: 20
         run: |
-          APP="$OUT/HCG Animation Center.app"
+          APP="$OUT/Animation Center - macOS.app"
           "$APP/Contents/MacOS/HCGAnimationCenter" --self-test --report "$OUT/self-test.json" --screenshots "$OUT/screens"
           cat "$OUT/self-test.json"
       - name: Desktop seen from outside the app — screenshots before, while playing, after quit (restore)
         run: |
-          APP="$OUT/HCG Animation Center.app"
+          APP="$OUT/Animation Center - macOS.app"
           mkdir -p "$OUT/screens"
           osascript -e 'tell application "System Events" to keystroke "h" using {command down, option down}' 2>/dev/null || true
           sleep 2
@@ -181,9 +231,9 @@ jobs:
           screencapture -x -m "$OUT/screens/shell-2-playing.png"
           sleep 1
           screencapture -x -m "$OUT/screens/shell-3-playing.png"
-          osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f "HCG Animation Center.app/Contents/MacOS/HCGAnimationCenter"
+          osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f "Animation Center - macOS.app/Contents/MacOS/HCGAnimationCenter"
           sleep 3
-          ! pgrep -f "HCG Animation Center.app/Contents/MacOS/HCGAnimationCenter"
+          ! pgrep -f "Animation Center - macOS.app/Contents/MacOS/HCGAnimationCenter"
           screencapture -x -m "$OUT/screens/shell-4-after-quit.png"
           cat "$RUNNER_TEMP/hcg-home/Logs/events.log" || true
           v=$(python3 scripts/screen_diff.py "$OUT/screens/shell-1-before.png" "$OUT/screens/shell-2-playing.png")
@@ -193,24 +243,24 @@ jobs:
           python3 -c "import sys; v,m,r=map(float,sys.argv[1:]); sys.exit(0 if v>0.05 and m>0.002 and r<0.02 else 1)" "$v" "$m" "$r"
       - name: Launch normally (editor window), screenshot, quit
         run: |
-          APP="$OUT/HCG Animation Center.app"
+          APP="$OUT/Animation Center - macOS.app"
           open -n "$APP" --args --open-sample
           sleep 12
-          pgrep -f "HCG Animation Center.app/Contents/MacOS/HCGAnimationCenter"
+          pgrep -f "Animation Center - macOS.app/Contents/MacOS/HCGAnimationCenter"
           screencapture -x "$OUT/screens/editor-launch.png"
           osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f HCGAnimationCenter
       - name: Package for download (zip with ditto)
         run: |
-          cd "$OUT" && ditto -c -k --sequesterRsrc --keepParent "HCG Animation Center.app" "HCG-Animation-Center-mac.zip"
-          shasum -a 256 HCG-Animation-Center-mac.zip | tee HCG-Animation-Center-mac.zip.sha256
+          cd "$OUT" && ditto -c -k --sequesterRsrc --keepParent "Animation Center - macOS.app" "Animation-Center-macOS.zip"
+          shasum -a 256 Animation-Center-macOS.zip | tee Animation-Center-macOS.zip.sha256
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hcg-animation-center-mac
           path: |
-            ${{ github.workspace }}/out/HCG-Animation-Center-mac.zip
-            ${{ github.workspace }}/out/HCG-Animation-Center-mac.zip.sha256
+            ${{ github.workspace }}/out/Animation-Center-macOS.zip
+            ${{ github.workspace }}/out/Animation-Center-macOS.zip.sha256
             ${{ github.workspace }}/out/self-test.json
             ${{ github.workspace }}/out/screens
           if-no-files-found: warn

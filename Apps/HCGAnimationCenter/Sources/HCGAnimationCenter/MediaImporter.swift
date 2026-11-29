@@ -99,7 +99,7 @@ enum MediaImporter {
             let pack = try AnimationPack.assemble(
                 in: staging, name: name, mediaFile: mediaName, width: info.width, height: info.height,
                 duration: info.duration, origin: origin, codec: info.codec, posterFile: "poster.jpg",
-                posterTime: posterTime, generator: ["app": "HCG Animation Center for Mac", "version": .string(AppInfo.version)],
+                posterTime: posterTime, generator: ["app": "Animation Center - macOS", "version": .string(AppInfo.version)],
                 id: packID)
             try pack.writeManifest(to: staging)
             let destination = library.appendingPathComponent("\(packID).hcgpack", isDirectory: true)

@@ -10,7 +10,7 @@ import Foundation
 import HCGAnimationPack
 
 enum AppInfo {
-    static let name = "HCG Animation Center"
+    static let name = "Animation Center - macOS"
     static let bundleID = "com.hakmicapitalgroup.animationcenter.mac"
     static var version: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.1.0-dev"
@@ -31,6 +31,7 @@ struct AppPaths {
             return AppPaths(root: FileManager.default.temporaryDirectory.appendingPathComponent("hcg-selftest-home", isDirectory: true))
         }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        // Folder name kept from the first milestone so existing libraries carry over.
         return AppPaths(root: base.appendingPathComponent("HCG Animation Center", isDirectory: true))
     }()
 
@@ -66,12 +67,14 @@ enum BundledResources {
     }
 
     static var samplePack: URL? { samplesFolder?.appendingPathComponent("OrbitalCommand.hcgpack", isDirectory: true) }
+    /// The 3D sample animation package (HCG Orbit), exported by the same code as Animation Studio ⭐.
+    static var samplePackage: URL? { samplesFolder?.appendingPathComponent("HCGOrbit.hcganim", isDirectory: true) }
     static var localCatalog: URL? { samplesFolder?.appendingPathComponent("catalog.local.json") }
 }
 
 /// User settings (UserDefaults).
 enum AppSettings {
-    static let isSelfTest = CommandLine.arguments.contains("--self-test")
+    static let isSelfTest = CommandLine.arguments.contains { $0 == "--self-test" || $0 == "--self-test-packages" }
     static let suiteName = "com.hakmicapitalgroup.animationcenter.mac.selftest"
     /// The self-test uses its own settings domain.
     static let defaults: UserDefaults = isSelfTest ? (UserDefaults(suiteName: suiteName) ?? .standard) : .standard

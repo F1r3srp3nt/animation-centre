@@ -8,7 +8,9 @@
 import AppKit
 import Combine
 import Foundation
+import HCGAnimationFormat
 import HCGAnimationPack
+import HCGAnimationPlayer
 import UniformTypeIdentifiers
 
 struct LibraryItem: Identifiable, Equatable {
@@ -35,6 +37,11 @@ final class AppModel: ObservableObject {
     let monitor: SystemMonitor
     let desktop: DesktopPlayer
     let catalog: CatalogModel
+    /// Animation packages (.hcganim: 3D scenes and videos) and their desktop player.
+    let packages: PackageLibrary
+    let sceneDesktop: SceneDesktopPlayer
+    /// The packages window's preview player.
+    let packagePreview = HCGAnimationPlayerController()
 
     @Published private(set) var items: [LibraryItem] = []
     @Published var selectedID: String? { didSet { if selectedID != oldValue { playhead.time = 0 } } }
@@ -65,6 +72,8 @@ final class AppModel: ObservableObject {
         self.monitor = monitor
         desktop = DesktopPlayer(monitor: monitor)
         catalog = CatalogModel(root: paths.catalog)
+        packages = PackageLibrary(folder: paths.library)
+        sceneDesktop = SceneDesktopPlayer(monitor: monitor)
         keepPlaying = AppSettings.keepPlayingWhenEditorCloses
         resumeOnLaunch = AppSettings.defaults.bool(forKey: AppSettings.Key.resumeOnLaunch)
         stillOnly = AppSettings.defaults.bool(forKey: AppSettings.Key.stillOnly)
@@ -72,6 +81,9 @@ final class AppModel: ObservableObject {
         // Re-publish nested objects so menu bar and editor views update.
         desktop.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         monitor.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        sceneDesktop.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        // Only one player owns the desktop at a time.
+        sceneDesktop.onApply = { [weak self] in self?.desktop.stop() }
         catalog.library = self
     }
 
@@ -94,6 +106,8 @@ final class AppModel: ObservableObject {
         }
         items = loaded.sorted { ($0.pack.created ?? .distantPast) > ($1.pack.created ?? .distantPast) }
         if selectedID == nil || selected == nil { selectedID = items.first?.id }
+        packages.seedSampleIfNeeded(BundledResources.samplePackage)
+        packages.reload()
     }
 
     /// First launch of a library: copy the bundled HCG Orbital Command pack into it. The marker lives in the library
@@ -126,7 +140,18 @@ final class AppModel: ObservableObject {
         if select { selectedID = pack.id }
     }
 
-    func importFiles(_ urls: [URL]) {
+    func importFiles(_ allURLs: [URL]) {
+        // Animation packages (.hcganim) go to the package library and open its window.
+        let packageURLs = allURLs.filter { $0.pathExtension == PackageFormat.fileExtension }
+        if !packageURLs.isEmpty {
+            for u in packageURLs {
+                do { try packages.importPackage(u) } catch {
+                    banner = Banner(text: "\(u.lastPathComponent): \(error.localizedDescription)", isError: true)
+                }
+            }
+            AppDelegate.shared?.showPackages()
+        }
+        let urls = allURLs.filter { $0.pathExtension != PackageFormat.fileExtension }
         guard !urls.isEmpty else { return }
         busy = urls.count == 1 ? "Importing \(urls[0].lastPathComponent)…" : "Importing \(urls.count) files…"
         Task {
@@ -261,12 +286,27 @@ final class AppModel: ObservableObject {
             banner = Banner(text: "\(item.pack.name) cannot be applied: \(error.localizedDescription)", isError: true)
             return
         }
+        sceneDesktop.stop()
         desktop.apply(pack: item.pack, folder: item.folder)
         AppSettings.defaults.set(item.id, forKey: AppSettings.Key.appliedPack)
         banner = Banner(text: "\(item.pack.name) is on your desktop. Control it from the menu bar.", isError: false)
     }
 
+    /// Puts an animation package (scene or video) on the desktop: all displays, or chosen ones.
+    func applyPackageToDesktop(_ item: PackageItem, displays: SceneDesktopPlayer.Displays = .all) {
+        do {
+            _ = try PackageReader.load(folder: item.folder, verifyHashes: true)
+        } catch {
+            banner = Banner(text: "\(item.name) cannot be used: \(error.localizedDescription)", isError: true)
+            return
+        }
+        AppSettings.defaults.removeObject(forKey: AppSettings.Key.appliedPack)
+        sceneDesktop.apply(item, displays: displays)
+        banner = Banner(text: "\(item.name) is on your desktop. Control it from the menu bar.", isError: false)
+    }
+
     func stopDesktop() {
+        sceneDesktop.stop()
         desktop.stop()
         AppSettings.defaults.removeObject(forKey: AppSettings.Key.appliedPack)
     }
