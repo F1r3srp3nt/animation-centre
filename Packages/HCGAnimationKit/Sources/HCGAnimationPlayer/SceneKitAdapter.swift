@@ -57,15 +57,6 @@ public final class SceneKitScene {
     /// `assetURL` resolves an asset id to a local file (package folder or project folder).
     public init(document: SceneDocument, assetURL: (String) -> URL?) {
         scene = SCNScene()
-        scene.background.contents = document.background.color.platformColor
-        if let bg = document.background.asset, let url = assetURL(bg) {
-            if Self.isVideo(url) {
-                scene.background.contents = makeVideo(url)
-            } else {
-                scene.background.contents = url
-            }
-        }
-
         let cam = SCNCamera()
         cam.fieldOfView = CGFloat(document.camera.fieldOfView)
         cam.zNear = 0.05
@@ -77,6 +68,15 @@ public final class SceneKitScene {
         cameraNode.position = document.camera.position.scn
         cameraNode.look(at: document.camera.target.scn)
         scene.rootNode.addChildNode(cameraNode)
+
+        scene.background.contents = document.background.color.platformColor
+        if let bg = document.background.asset, let url = assetURL(bg) {
+            if Self.isVideo(url) {
+                scene.background.contents = makeVideo(url)
+            } else {
+                scene.background.contents = url
+            }
+        }
 
         for l in document.lights {
             let light = SCNLight()
