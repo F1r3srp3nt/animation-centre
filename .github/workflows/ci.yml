@@ -149,10 +149,13 @@ jobs:
       - name: Animation Center - macOS packages window and capability report (screenshots)
         run: |
           APP="$OUT/Animation Center - macOS.app"
-          HCG_ANIMATION_CENTER_HOME="$RUNNER_TEMP/center-home3" open -n "$APP" --args --show-packages --show-capabilities --no-resume --ignore-reduce-motion
-          sleep 12
-          screencapture -x "$OUT/screens/center-packages-and-capabilities.png"
-          osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f HCGAnimationCenter
+          for w in packages capabilities; do
+            HCG_ANIMATION_CENTER_HOME="$RUNNER_TEMP/center-home3" open -n "$APP" --args --show-$w --no-editor --no-resume --ignore-reduce-motion
+            sleep 12
+            screencapture -x "$OUT/screens/center-$w.png"
+            osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f HCGAnimationCenter
+            sleep 3
+          done
       - name: HCG Embed Demo embeds the exported package and starts it from a button
         timeout-minutes: 5
         run: |

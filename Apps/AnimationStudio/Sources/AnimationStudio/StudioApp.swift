@@ -79,7 +79,6 @@ final class StudioAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         w.title = "Animation Studio ⭐"
         let screen = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 900)
         w.setContentSize(NSSize(width: min(1440, screen.width - 24), height: min(900, screen.height - 40)))
-        w.styleMask.insert(.fullSizeContentView)
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.setFrameAutosaveName("AnimationStudioMain")
@@ -125,9 +124,10 @@ final class StudioAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 struct ContentView: View {
     @EnvironmentObject var model: StudioModel
     @State private var showInspector = true
+    @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             SidebarView()
                 .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 360)
         } detail: {
