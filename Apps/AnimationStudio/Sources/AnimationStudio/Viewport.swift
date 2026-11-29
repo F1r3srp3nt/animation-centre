@@ -85,19 +85,22 @@ struct Viewport: NSViewRepresentable {
             outline = nil
             outlined = sel
             guard let id = sel, let node = b.nodes[id], node.geometry != nil else { return }
+            // The 12 edges of the object's bounding box, as lines.
             let (mn, mx) = node.boundingBox
-            let pad: CGFloat = 0.03
-            let box = SCNBox(width: CGFloat(mx.x - mn.x) + pad, height: CGFloat(mx.y - mn.y) + pad,
-                             length: max(CGFloat(mx.z - mn.z), 0.01) + pad, chamferRadius: 0)
+            let p: CGFloat = 0.02
+            let lo = SCNVector3(mn.x - p, mn.y - p, mn.z - p), hi = SCNVector3(mx.x + p, mx.y + p, mx.z + p)
+            let corners = (0..<8).map { i in
+                SCNVector3(i & 1 == 0 ? lo.x : hi.x, i & 2 == 0 ? lo.y : hi.y, i & 4 == 0 ? lo.z : hi.z)
+            }
+            let edges: [Int32] = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7]
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: corners)],
+                                elements: [SCNGeometryElement(indices: edges, primitiveType: .line)])
             let m = SCNMaterial()
-            m.fillMode = .lines
             m.lightingModel = .constant
             m.diffuse.contents = NSColor(srgbRed: 1, green: 0.78, blue: 0.2, alpha: 1)
-            m.isDoubleSided = true
-            box.materials = [m]
-            let o = SCNNode(geometry: box)
+            g.materials = [m]
+            let o = SCNNode(geometry: g)
             o.name = "hcg-selection-outline"
-            o.position = SCNVector3((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, (mn.z + mx.z) / 2)
             node.addChildNode(o)
             outline = o
         }

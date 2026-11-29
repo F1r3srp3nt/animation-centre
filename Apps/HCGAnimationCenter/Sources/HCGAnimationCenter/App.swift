@@ -156,7 +156,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .preferredColorScheme(.dark)
         let w = NSWindow(contentViewController: NSHostingController(rootView: view))
         w.title = "Animation Packages — Animation Center - macOS"
-        w.setContentSize(NSSize(width: 1180, height: 820))
+        let screen = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1180, height: 820)
+        w.setContentSize(NSSize(width: min(1180, screen.width - 24), height: min(820, screen.height - 40)))
         w.isReleasedWhenClosed = false
         w.setFrameAutosaveName("AnimationCenterPackages")
         w.center()

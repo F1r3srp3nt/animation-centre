@@ -73,11 +73,12 @@ final class StudioAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         if let w = mainWindow { w.makeKeyAndOrderFront(nil); return }
         let root = ContentView()
             .environmentObject(StudioModel.shared)
-            .frame(minWidth: 1100, minHeight: 700)
+            .frame(minWidth: 900, minHeight: 600)
             .preferredColorScheme(.dark)
         let w = NSWindow(contentViewController: NSHostingController(rootView: root))
         w.title = "Animation Studio ⭐"
-        w.setContentSize(NSSize(width: 1440, height: 900))
+        let screen = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 900)
+        w.setContentSize(NSSize(width: min(1440, screen.width - 24), height: min(900, screen.height - 40)))
         w.styleMask.insert(.fullSizeContentView)
         w.isReleasedWhenClosed = false
         w.delegate = self

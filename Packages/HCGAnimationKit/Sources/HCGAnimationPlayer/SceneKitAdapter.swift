@@ -49,8 +49,8 @@ public final class SceneKitScene {
     public private(set) var nodes: [String: SCNNode] = [:]
     private var materials: [String: SCNMaterial] = [:]
     /// Looping, muted video players for video planes and a video background.
-    public private(set) var videoPlayers: [AVQueuePlayer] = []
-    private var loopers: [AVPlayerLooper] = []
+    public private(set) var videoPlayers: [AVPlayer] = []
+    private var loopObservers: [NSObjectProtocol] = []
     /// Asset ids that could not be loaded (shown as a grey plane instead).
     public private(set) var missingAssets: [String] = []
 
@@ -127,13 +127,20 @@ public final class SceneKitScene {
 
     static func isVideo(_ url: URL) -> Bool { ["mp4", "m4v", "mov"].contains(url.pathExtension.lowercased()) }
 
-    private func makeVideo(_ url: URL) -> AVQueuePlayer {
-        let player = AVQueuePlayer()
+    /// One player with one item, looped by seeking back: SceneKit binds its video texture to the item that is
+    /// current when the material is assigned, so the item must never be swapped (AVPlayerLooper swaps items).
+    private func makeVideo(_ url: URL) -> AVPlayer {
+        let item = AVPlayerItem(url: url)
+        let player = AVPlayer(playerItem: item)
         player.isMuted = true
-        player.actionAtItemEnd = .advance
+        player.actionAtItemEnd = .none
         player.preventsDisplaySleepDuringVideoPlayback = false
-        let looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
-        loopers.append(looper)
+        let token = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) {
+            [weak player] _ in
+            player?.seek(to: .zero)
+            player?.play()
+        }
+        loopObservers.append(token)
         videoPlayers.append(player)
         return player
     }
@@ -195,10 +202,10 @@ public final class SceneKitScene {
     }
 
     public func tearDown() {
-        for p in videoPlayers { p.pause(); p.removeAllItems() }
-        for l in loopers { l.disableLooping() }
+        for p in videoPlayers { p.pause(); p.replaceCurrentItem(with: nil) }
+        for t in loopObservers { NotificationCenter.default.removeObserver(t) }
         videoPlayers = []
-        loopers = []
+        loopObservers = []
     }
 }
 

@@ -33,7 +33,6 @@ enum StudioSelfTest {
         // Window up.
         for _ in 0..<50 where Viewport.current == nil { await wait(0.1) }
         NSApp.activate(ignoringOtherApps: true)
-        NSApp.windows.first?.setContentSize(NSSize(width: 1440, height: 900))
         await wait(0.5)
         check("Main window and 3D viewport are on screen", Viewport.current?.window?.isVisible == true,
               "window: \(NSApp.windows.first?.title ?? "none")")
@@ -94,6 +93,22 @@ enum StudioSelfTest {
             let a = id.flatMap { model.project.asset($0) }
             check("Video imported and placed on a plane", a?.kind == .video && model.project.scene.nodes.contains { $0.geometry?.asset == id },
                   "\(a?.name ?? "-") \(Int(a?.media?.width ?? 0))×\(Int(a?.media?.height ?? 0)) \(a?.media?.duration ?? 0) s codec \(a?.media?.codec ?? "?")")
+            // The video must actually be drawn on its plane: sample the pixels where the plane's centre projects.
+            if let planeID = model.selection, let v = Viewport.current {
+                model.edit { $0.updateObject(planeID) { $0.transform.position = Vec3(0, 0.3, 0.8) } } // in front
+                model.transport.stop()
+                model.transport.play()
+                await wait(2.0)
+                model.transport.pause()
+                await wait(0.3)
+                let img = v.snapshotCGImage()
+                save(img, out.appendingPathComponent("viewport-video-plane.png"))
+                let node = v.scene?.rootNode.childNode(withName: planeID, recursively: true)
+                let p = node.map { v.projectPoint($0.worldPosition) }
+                let spread = ImageDiff.patchSpread(img, viewSize: v.bounds.size, at: p.map { CGPoint(x: $0.x, y: $0.y) })
+                check("Video frames are drawn on the video plane", spread > 12,
+                      String(format: "colour spread %.1f in a patch at the plane's centre (uniform colour = not drawn)", spread))
+            }
         }
 
         // 5. Save and reopen.
@@ -166,6 +181,24 @@ enum ImageDiff {
             i += 16 // every 4th pixel
         }
         return total == 0 ? 0 : Double(changed) / Double(total)
+    }
+
+    /// Standard deviation of brightness in a 41×41 px patch around a point given in view coordinates (origin
+    /// bottom-left, as SceneKit projects). 0 for a uniform colour.
+    static func patchSpread(_ img: CGImage?, viewSize: CGSize, at point: CGPoint?) -> Double {
+        guard let img, let point, viewSize.width > 0, let px = rgba(img) else { return 0 }
+        let sx = Double(img.width) / Double(viewSize.width), sy = Double(img.height) / Double(viewSize.height)
+        let cx = Int(Double(point.x) * sx), cy = img.height - Int(Double(point.y) * sy)
+        var values: [Double] = []
+        for y in max(cy - 20, 0)..<min(cy + 21, img.height) {
+            for x in max(cx - 20, 0)..<min(cx + 21, img.width) {
+                let i = (y * img.width + x) * 4
+                values.append(0.299 * Double(px[i]) + 0.587 * Double(px[i + 1]) + 0.114 * Double(px[i + 2]))
+            }
+        }
+        guard !values.isEmpty else { return 0 }
+        let mean = values.reduce(0, +) / Double(values.count)
+        return (values.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(values.count)).squareRoot()
     }
 
     static func rgba(_ img: CGImage, width: Int? = nil, height: Int? = nil) -> [UInt8]? {
