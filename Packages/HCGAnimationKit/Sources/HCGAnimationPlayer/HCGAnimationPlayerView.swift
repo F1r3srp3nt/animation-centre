@@ -323,6 +323,7 @@ public final class HCGAnimationPlayerView: PlatformView {
     private func sync() {
         let st = status
         let active = st.state == .playing && st.mode.isPlaying && !isSuspended && window != nil
+        sceneDriver?.setAdvancing(active)
         if let v = scnView {
             if active && !v.isPlaying { sceneDriver?.resetClock() }
             v.isPlaying = active

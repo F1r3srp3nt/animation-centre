@@ -228,6 +228,17 @@ final class SceneDriver: NSObject, SCNSceneRendererDelegate, @unchecked Sendable
         return try body(controller)
     }
 
+    /// Whether frames may advance the clock. False while suspended (locked screen, covered window, no window): a frame
+    /// SceneKit draws anyway then shows the same time, so it does not schedule further frames.
+    private var advancing = false
+
+    func setAdvancing(_ on: Bool) {
+        lock.lock()
+        if on != advancing { lastTime = nil }
+        advancing = on
+        lock.unlock()
+    }
+
     /// Forget the frame clock (after a pause), so the next frame does not jump.
     func resetClock() { lock.lock(); lastTime = nil; lock.unlock() }
 
@@ -243,8 +254,8 @@ final class SceneDriver: NSObject, SCNSceneRendererDelegate, @unchecked Sendable
     func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
         lock.lock()
         // Long gaps (a hitch, a debugger) never jump more than a quarter second.
-        let dt = lastTime.map { min(max(time - $0, 0), 0.25) } ?? 0
-        lastTime = time
+        let dt = advancing ? (lastTime.map { min(max(time - $0, 0), 0.25) } ?? 0) : 0
+        lastTime = advancing ? time : nil
         controller.advance(by: dt)
         let t = controller.displayTime
         let params = controller.parameters
