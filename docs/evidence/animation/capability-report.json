@@ -1,0 +1,92 @@
+{
+  "architecture" : "arm64",
+  "displays" : [
+    {
+      "id" : 1,
+      "maxEDR" : 1,
+      "maxFramesPerSecond" : 60,
+      "name" : "Apple Virtual",
+      "pixels" : "1024×768",
+      "points" : "1024×768",
+      "scale" : 1
+    }
+  ],
+  "features" : [
+    {
+      "detail" : "Borderless windows at the desktop window level, below the icons, on every Space (public API). The system wallpaper is never changed; Stop restores the normal desktop.",
+      "id" : "desktop",
+      "status" : "available",
+      "title" : "Animated desktop (video and 3D)"
+    },
+    {
+      "detail" : "1 display(s) connected now. One desktop window per display, or chosen displays only; hot-plug follows automatically.",
+      "id" : "displays",
+      "status" : "available",
+      "title" : "Multiple displays"
+    },
+    {
+      "detail" : "SceneKit on Apple Paravirtual device. Apple has soft-deprecated SceneKit (still supported); the engine is renderer-independent.",
+      "id" : "scene3d",
+      "status" : "available",
+      "title" : "3D scenes (SceneKit)"
+    },
+    {
+      "detail" : "H.264 hardware decode: yes; HEVC: yes.",
+      "id" : "video",
+      "status" : "available",
+      "title" : "Video playback (AVFoundation)"
+    },
+    {
+      "detail" : "HCGAnimationPlayer (AppKit\/SwiftUI) with declarative triggers and parameters.",
+      "id" : "embedded",
+      "status" : "available",
+      "title" : "Embedded player for HCG apps"
+    },
+    {
+      "detail" : "macOS has no public API for apps to draw on the Lock Screen. Animation Center does not simulate one; its desktop windows pause while the screen is locked.",
+      "id" : "lockScreen",
+      "status" : "no public API",
+      "title" : "Lock Screen video or image"
+    },
+    {
+      "detail" : "Only through device management (com.apple.desktop override-picture-path). Not used.",
+      "id" : "loginWindowPicture",
+      "status" : "configuration profile (MDM) only",
+      "title" : "Login window \/ locked wallpaper"
+    },
+    {
+      "detail" : "ScreenSaver framework (.saver bundle) is public API; Apple notes its compatibility shim has open issues on macOS 26. A screen saver is not the Lock Screen.",
+      "id" : "screenSaver",
+      "status" : "public API, not built yet",
+      "title" : "Screen saver"
+    },
+    {
+      "detail" : "NSWorkspace.setDesktopImageURL sets a still image per screen (public API). Not used, so Stop is always a clean restore.",
+      "id" : "systemWallpaper",
+      "status" : "available, not used",
+      "title" : "System wallpaper (still image)"
+    },
+    {
+      "detail" : "Followed by every player with the package's policies (still frame or pause).",
+      "id" : "reduceMotion",
+      "status" : "available",
+      "title" : "Reduce Motion \/ Low Power \/ heat"
+    }
+  ],
+  "generated" : "2026-11-29T00:43:42Z",
+  "gpu" : "Apple Paravirtual device",
+  "hardwareDecode" : {
+    "AV1" : true,
+    "H.264" : true,
+    "HEVC" : true,
+    "ProRes 422" : true
+  },
+  "lowPowerMode" : false,
+  "macOS" : "macOS 26.7.2 (Version 26.7.2 (Build 25G332))",
+  "memoryGB" : 7,
+  "metal" : true,
+  "model" : "VirtualMac2,1",
+  "processor" : "Apple M1 (Virtual)",
+  "reduceMotion" : false,
+  "thermalState" : "nominal"
+}

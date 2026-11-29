@@ -1,0 +1,21 @@
+package=<repo>/out/studio/Self Test Scene.hcganim
+PASS package loaded and validated (Self Test Scene 1.0.1)
+reduceMotion.system=false ignored=true
+hostEvents=app.pause,app.play,app.resume,app.stop
+PASS waits for the host: stopped 0.00/4.00 s (loop) — play
+PASS no continuous rendering before the button (frames 3 → 3)
+click=Launch Animation
+PASS button started playback: playing 1.65/4.00 s (loop) — play
+PASS time advanced to 1.65 s
+PASS rendering while playing (75 frames in 1.2 s)
+PASS the picture moves while playing (4.92% of pixels changed)
+stillVsPlaying=0.0519
+PASS Pause stops time and rendering (paused 1.67/4.00 s (loop) — play, frames +0)
+PASS Resume continues: playing 2.27/4.00 s (loop) — play
+PASS undeclared parameters and wrong value types are refused
+PASS hosts cannot fake engine events; unknown events do nothing
+PASS Reduce Motion shows the still frame and stops rendering (playing 2.38/4.00 s (loop) — still: Reduce Motion)
+PASS Stop rewinds: stopped 0.00/4.00 s (loop) — play
+events=package.loaded (no trigger) | app.play → app-play | app.pause → app-pause | app.resume → app-resume | app.nonexistent (no trigger) | app.stop → app-stop
+result=ok
+done=1

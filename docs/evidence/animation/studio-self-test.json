@@ -1,0 +1,68 @@
+{
+  "checks" : [
+    {
+      "detail" : "window: Animation Studio ⭐",
+      "name" : "Main window and 3D viewport are on screen",
+      "ok" : true
+    },
+    {
+      "detail" : "3 objects, 2 tracks, keyframes [[0.0, 2.0, 4.0], [0.0, 2.0, 4.0]]",
+      "name" : "Objects created and animated with keyframes",
+      "ok" : true
+    },
+    {
+      "detail" : "rotation at 1 s = [0.0, 90.0, 15.0]",
+      "name" : "Engine evaluates the timeline (rotation at 1 s is halfway to 180°)",
+      "ok" : true
+    },
+    {
+      "detail" : "6.78% of pixels changed between 0 s and 1 s",
+      "name" : "Viewport redraws the scene as the playhead moves",
+      "ok" : true
+    },
+    {
+      "detail" : "after 1.2 s: 1.07 s; paused: 1.07 s",
+      "name" : "Preview playback advances and pauses",
+      "ok" : true
+    },
+    {
+      "detail" : "media 3840×2160 12.0 s codec avc1",
+      "name" : "Video imported and placed on a plane",
+      "ok" : true
+    },
+    {
+      "detail" : "colour spread 30.5 in a patch at the plane's centre (uniform colour = not drawn)",
+      "name" : "Video frames are drawn on the video plane",
+      "ok" : true
+    },
+    {
+      "detail" : "Self Test Scene.hcgstudio, 1 asset(s)",
+      "name" : "Project saved and reopened identically",
+      "ok" : true
+    },
+    {
+      "detail" : "4 objects",
+      "name" : "Reopened in the editor",
+      "ok" : true
+    },
+    {
+      "detail" : "macos.center=supported, macos.embedded=supported, ios.embedded=limited",
+      "name" : "Target compatibility shown before export",
+      "ok" : true
+    },
+    {
+      "detail" : "3 assets, 3361746 bytes, features [\"scene3d\", \"video\", \"triggers\"]",
+      "name" : "Package exported and validated (all SHA-256)",
+      "ok" : true
+    },
+    {
+      "detail" : "1.0.0 → 1.0.1 (id 41A5412F-153B-4C28-8F1C-69A58A7B0214)",
+      "name" : "Re-export keeps the package id and raises the version",
+      "ok" : true
+    }
+  ],
+  "info" : {
+    "app" : "Animation Studio ⭐",
+    "passed" : "yes"
+  }
+}

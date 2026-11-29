@@ -1,0 +1,101 @@
+{
+  "app": "Animation Center - macOS",
+  "checks": [
+    {
+      "detail": "Self Test Scene 1.0.1 by Animation Studio ⭐, 3 assets",
+      "name": "Package imported after full validation",
+      "ok": true
+    },
+    {
+      "detail": "playing 0.71/4.00 s (loop) — play, 104 frames in 1.5 s",
+      "name": "Preview plays the package",
+      "ok": true
+    },
+    {
+      "detail": "7.00% of pixels changed",
+      "name": "Preview picture moves",
+      "ok": true
+    },
+    {
+      "detail": "paused 0.72/4.00 s (loop) — play",
+      "name": "Pause stops rendering",
+      "ok": true
+    },
+    {
+      "detail": "1 trigger(s); playing 0.58/4.00 s (loop) — play",
+      "name": "Host trigger app.play restarts playback",
+      "ok": true
+    },
+    {
+      "detail": "display 1: 1024x768 level -2147483623 visible true playing 3.47/4.00 s (loop) — play frames 67",
+      "name": "Desktop: one window per display at the desktop level, rendering",
+      "ok": true
+    },
+    {
+      "detail": "frames in 1.5 s: [27]",
+      "name": "Desktop: 3D frame rate is capped at 30 fps",
+      "ok": true
+    },
+    {
+      "detail": "Playing on 1 display",
+      "name": "Desktop status",
+      "ok": true
+    },
+    {
+      "detail": "Paused — the screen is locked",
+      "name": "Locked screen pauses desktop rendering",
+      "ok": true
+    },
+    {
+      "detail": "Still frame — Reduce Motion",
+      "name": "Reduce Motion shows the still frame (no rendering)",
+      "ok": true
+    },
+    {
+      "detail": "Playing on 1 display",
+      "name": "Playback resumes after unlock / Reduce Motion off",
+      "ok": true
+    },
+    {
+      "detail": "display 1: 1024x768 level -2147483623 visible true playing 1.31/4.00 s (loop) — play frames 117",
+      "name": "Desktop on a chosen display only",
+      "ok": true
+    },
+    {
+      "detail": "0 visible desktop windows left",
+      "name": "Stop closes every desktop window (system wallpaper never changed)",
+      "ok": true
+    },
+    {
+      "detail": "media: [\"image 1280x720\", \"video 3840x2160\"]",
+      "name": "Video imported as a validated video package",
+      "ok": true
+    },
+    {
+      "detail": "video time [\"1.87\"] → [\"3.41\"]",
+      "name": "Video wallpaper plays on every display",
+      "ok": true
+    },
+    {
+      "detail": "fit",
+      "name": "Scaling can be changed while playing",
+      "ok": true
+    },
+    {
+      "detail": "Paused from the menu bar",
+      "name": "Pause holds the video",
+      "ok": true
+    },
+    {
+      "detail": "pack desktop: Stopped — normal desktop; package desktop: Playing on 1 display",
+      "name": "Video packs and animation packages never share the desktop",
+      "ok": true
+    },
+    {
+      "detail": "macOS 26.7.2 (Version 26.7.2 (Build 25G332)), VirtualMac2,1, 1 display(s), lock screen: no public API",
+      "name": "Capability report is honest about the Lock Screen",
+      "ok": true
+    }
+  ],
+  "passed": true
+}

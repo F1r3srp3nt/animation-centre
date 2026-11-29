@@ -5,8 +5,9 @@ Virtual, Apple Paravirtual GPU, one 1024×768 display) and a **Linux x86_64** co
 physical Mac yet; the hardware pass is in [MAC-HARDWARE-CHECKLIST.md](MAC-HARDWARE-CHECKLIST.md) plus the items at
 the end of this page.
 
-Reference run: CI run **46206279791** (commit `e1d06cc`), all five jobs green; later commits only changed layout
-and screenshots and are re-checked by the same jobs. Evidence files: [evidence/](evidence/).
+Reference runs: CI **46206279791** (commit `e1d06cc`, numbers below) and **46207471963** (commit `7b398cb`, final
+layout; same checks, all five jobs green). Evidence (reports and screenshots from the final run):
+[evidence/animation/](evidence/animation/).
 
 ## Portable core (Linux, CI job `format-linux`, and locally with Swift 6.1.3)
 
@@ -54,7 +55,7 @@ count limits, a failed export leaving nothing behind); the HCG Server client's l
 | Video packs and animation packages never share the desktop | ✅ |
 | Capability report: Lock Screen = no public API, displays counted | ✅ |
 
-Seen **from outside the app** with `screencapture` ([evidence](evidence/)): the desktop differs from the normal
+Seen **from outside the app** with `screencapture` ([before](evidence/animation/desktop-1-before.jpg), [playing](evidence/animation/desktop-2-package-playing.jpg), [after quit](evidence/animation/desktop-3-after-quit.jpg)): the desktop differs from the normal
 desktop by 20.8 % while the exported 3D package plays behind the icons, changes by 10.8 % between frames 1 s apart,
 and is **identical (0.0000)** to the original after quit.
 

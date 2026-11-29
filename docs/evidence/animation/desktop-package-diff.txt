@@ -1,0 +1,1 @@
+differs from the normal desktop while playing: 0.2056 · changes between frames 1 s apart: 0.0766 · after quit vs before: 0.0000
