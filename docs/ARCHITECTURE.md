@@ -35,7 +35,7 @@ never need a network. HCG Server is used only when the user connects the Studio 
 ```
 
 `HCGAnimationFormat`, `HCGAnimationEngine`, `HCGStudioCore` and `HCGServerTransfer` are Foundation-only and are built
-and tested on Linux in CI (56 tests). Rendering/playback (`HCGAnimationPlayer`) is separate from every editor UI and
+and tested on Linux in CI (60 tests). Rendering/playback (`HCGAnimationPlayer`) is separate from every editor UI and
 is what other HCG applications embed.
 
 ## Stack choice

@@ -124,16 +124,19 @@ final class StudioAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 struct ContentView: View {
     @EnvironmentObject var model: StudioModel
     @State private var showInspector = true
-    @State private var columns: NavigationSplitViewVisibility = .all
+    @State private var showSidebar = true
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columns) {
-            SidebarView()
-                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 360)
-        } detail: {
+        // Three explicit panes (hierarchy + assets | viewport + timeline | inspector): they never auto-collapse,
+        // whatever the window size.
+        HSplitView {
+            if showSidebar {
+                SidebarView()
+                    .frame(minWidth: 200, idealWidth: 250, maxWidth: 380)
+            }
             VSplitView {
                 Viewport(model: model, transport: model.transport)
-                    .frame(minHeight: 320)
+                    .frame(minWidth: 360, minHeight: 280)
                     .overlay(alignment: .topLeading) {
                         Text("Drag to orbit · scroll to zoom · click to select")
                             .font(.caption2).foregroundStyle(.secondary).padding(8)
@@ -141,9 +144,10 @@ struct ContentView: View {
                 TimelineView(transport: model.transport)
                     .frame(minHeight: 150, idealHeight: 210)
             }
-            .inspector(isPresented: $showInspector) {
+            .layoutPriority(1)
+            if showInspector {
                 InspectorView(transport: model.transport)
-                    .inspectorColumnWidth(min: 290, ideal: 330, max: 440)
+                    .frame(minWidth: 260, idealWidth: 310, maxWidth: 440)
             }
         }
         .navigationTitle(model.title)
@@ -165,6 +169,7 @@ struct ContentView: View {
                     .help("Browse and transfer approved animation packages")
                 Button { model.showExport = true } label: { Label("Export", systemImage: "shippingbox") }
                     .help("Export a versioned animation package")
+                Button { showSidebar.toggle() } label: { Label("Sidebar", systemImage: "sidebar.left") }
                 Button { showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
             }
         }
