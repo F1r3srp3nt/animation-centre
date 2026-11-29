@@ -25,16 +25,16 @@ public final class SystemConditionsObserver {
 
     public init() {
         let nc = NotificationCenter.default
-        let refresh: @Sendable (Notification) -> Void = { [weak self] _ in
+        let onNotify: @Sendable (Notification) -> Void = { [weak self] _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.refresh() } }
         }
-        tokens.append(nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: nil, using: refresh))
-        tokens.append(nc.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil, using: refresh))
+        tokens.append(nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: nil, using: onNotify))
+        tokens.append(nc.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil, using: onNotify))
         #if canImport(AppKit)
         tokens.append(NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: nil, using: refresh))
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: nil, using: onNotify))
         #else
-        tokens.append(nc.addObserver(forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: nil, using: refresh))
+        tokens.append(nc.addObserver(forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: nil, using: onNotify))
         #endif
         refresh()
     }

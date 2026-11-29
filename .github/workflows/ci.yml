@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   format-linux:
     runs-on: ubuntu-latest
@@ -67,10 +71,14 @@ jobs:
         run: sw_vers; xcodebuild -version; swift --version
       - name: Build every HCGAnimationKit target for macOS (warnings listed)
         working-directory: Packages/HCGAnimationKit
-        run: swift build 2>&1 | tee build.log; grep -c "warning:" build.log || true
+        run: |
+          set -o pipefail
+          swift build 2>&1 | tee build.log
+          echo "warnings: $(grep -c 'warning:' build.log || true)"; grep 'warning:' build.log | sort -u | head -40 || true
       - name: Compile HCGAnimationPlayer for iOS (generic iOS Simulator)
         working-directory: Packages/HCGAnimationKit
         run: |
+          set -o pipefail
           xcodebuild -scheme HCGAnimationPlayer -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd-ios" build CODE_SIGNING_ALLOWED=NO | tail -20
 

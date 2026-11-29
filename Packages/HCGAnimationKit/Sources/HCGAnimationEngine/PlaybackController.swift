@@ -25,6 +25,10 @@ public struct PlayerStatus: Equatable, Sendable {
     public var rate: Double
     public var mode: RenderMode
 
+    public init(state: PlaybackState, time: Double, duration: Double, loop: Bool, rate: Double, mode: RenderMode) {
+        self.state = state; self.time = time; self.duration = duration; self.loop = loop; self.rate = rate; self.mode = mode
+    }
+
     /// One line for logs and self-checks, e.g. "playing 1.25/4.00 s (loop) — play".
     public var summary: String {
         let m: String
@@ -39,6 +43,7 @@ public struct PlayerStatus: Equatable, Sendable {
 
 public struct ControlError: Error, Equatable, CustomStringConvertible, LocalizedError {
     public let message: String
+    public init(message: String) { self.message = message }
     public var description: String { message }
     public var errorDescription: String? { message }
 }
