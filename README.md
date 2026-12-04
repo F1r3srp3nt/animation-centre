@@ -14,7 +14,7 @@ Release and publishing stay manual: nothing here signs with a Developer ID, nota
 | Sample pack | [`Samples/OrbitalCommand.hcgpack`](Samples/OrbitalCommand.hcgpack) — **stand-in** 4K clip (see below) |
 | Maker demo | [`Samples/MakerDemo`](Samples/MakerDemo) — a tiny app built **through HCG Executable Maker** that plays the pack as its background: [docs/MAKER-INTEGRATION.md](docs/MAKER-INTEGRATION.md) |
 | Catalog | [`catalog/catalog.json`](catalog/catalog.json) — ready to host; fill in `items[0].baseURL`: [docs/CATALOG.md](docs/CATALOG.md) |
-| Compatibility | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) · adapters plan: [docs/ADAPTERS.md](docs/ADAPTERS.md) · Lock Screen milestone: [docs/LOCK-SCREEN-MILESTONE.md](docs/LOCK-SCREEN-MILESTONE.md) |
+| Compatibility | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) · adapters plan: [docs/ADAPTERS.md](docs/ADAPTERS.md) · Lock Screen / screen saver: [docs/LOCK-SCREEN.md](docs/LOCK-SCREEN.md) · Audio: [docs/AUDIO-INVESTIGATION.md](docs/AUDIO-INVESTIGATION.md) · Install: [docs/INSTALL-MAC.md](docs/INSTALL-MAC.md) |
 | Verification | [docs/VERIFICATION.md](docs/VERIFICATION.md) · on your Mac: [docs/MAC-HARDWARE-CHECKLIST.md](docs/MAC-HARDWARE-CHECKLIST.md) |
 
 ## Run it on your Mac

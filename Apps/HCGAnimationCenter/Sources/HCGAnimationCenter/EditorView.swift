@@ -42,9 +42,10 @@ struct EditorView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        HSplitView {
+        NavigationSplitView {
             Sidebar()
-                .frame(minWidth: 250, idealWidth: 304, maxWidth: 460)
+                .navigationSplitViewColumnWidth(min: 250, ideal: 300, max: 460)
+        } detail: {
             Group {
                 switch model.destination {
                 case .library:
@@ -55,9 +56,10 @@ struct EditorView: View {
                 case .compatibility: CompatibilityView()
                 }
             }
-            .frame(minWidth: 620, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
             .background(HCG.background)
         }
+        .navigationSplitViewStyle(.balanced)
         .background(HCG.background)
         .preferredColorScheme(.dark)
         .overlay(alignment: .bottom) { BannerView() }
@@ -135,7 +137,30 @@ struct PackEditor: View {
 
     var body: some View {
         if let item = model.selected, let placement = model.selectedPlacement {
-            HStack(spacing: 0) {
+            GeometryReader { geo in
+                if geo.size.width >= 900 {
+                    HStack(spacing: 0) {
+                        editorColumn(item, placement)
+                        Divider().overlay(HCG.divider)
+                        ScrollView { InspectorPanel(item: item, placement: placement).padding(16) }
+                            .frame(width: 320)
+                            .background(HCG.backgroundSecondary)
+                    }
+                } else {
+                    // Narrow window: the inspector moves below the preview instead of squeezing it.
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            editorColumn(item, placement).frame(height: max(560, geo.size.height * 0.8))
+                            InspectorPanel(item: item, placement: placement).padding(16).background(HCG.backgroundSecondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func editorColumn(_ item: LibraryItem, _ placement: Placement) -> some View {
                 VStack(spacing: 14) {
                     header(item)
                     preview(item, placement)
@@ -149,15 +174,6 @@ struct PackEditor: View {
                     transport(item, placement)
                 }
                 .padding(20)
-                Divider().overlay(HCG.divider)
-                ScrollView {
-                    InspectorPanel(item: item, placement: placement)
-                        .padding(16)
-                }
-                .frame(width: 320)
-                .background(HCG.backgroundSecondary)
-            }
-        }
     }
 
     @ViewBuilder

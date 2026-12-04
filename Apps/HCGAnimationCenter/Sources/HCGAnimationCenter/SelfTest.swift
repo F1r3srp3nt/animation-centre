@@ -210,10 +210,10 @@ enum SelfTest {
             let (pack, folder) = try await MediaImporter.importFile(url, into: model.paths.library)
             try pack.verify(in: folder)
             let poster = pack.files.first { $0.role == "poster" }
-            var ok = pack.media.origin == expectOrigin && pack.media.width == expectWidth && pack.placements.count == 4 && poster != nil
+            var ok = pack.media.origin == expectOrigin && pack.media.width == expectWidth && pack.placements.count == PlacementID.allCases.count && poster != nil
             if let d = expectDuration { ok = ok && abs(pack.media.duration - d) < 0.05 }
             ok = ok && pack.placements.values.allSatisfy { $0.preset.muted }
-            record(name, ok, "\(pack.media.file) \(Int(pack.media.width))x\(Int(pack.media.height)) \(String(format: "%.2f", pack.media.duration)) s origin \(pack.media.origin), poster \(poster?.bytes ?? 0) bytes, 4 placements, muted")
+            record(name, ok, "\(pack.media.file) \(Int(pack.media.width))x\(Int(pack.media.height)) \(String(format: "%.2f", pack.media.duration)) s origin \(pack.media.origin), poster \(poster?.bytes ?? 0) bytes, \(pack.placements.count) placements, muted")
         } catch {
             record(name, false, error.localizedDescription)
         }
@@ -583,6 +583,8 @@ enum SelfTest {
         let loopPack = model.items.first?.pack
         if let first = model.items.first { d.apply(pack: first.pack, folder: first.folder) }
         _ = await wait(10) { d.status == .playing }
+        // The previous player is released at once; AVFoundation deallocates it shortly after.
+        _ = await wait(3) { PackPlayerView.livePlayerCount <= NSScreen.screens.count }
         let afterSwitch = PackPlayerView.livePlayerCount
         d.stop()
         await sleep(1)
