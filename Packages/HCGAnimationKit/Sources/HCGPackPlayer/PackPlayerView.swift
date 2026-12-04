@@ -192,6 +192,12 @@ public final class PackPlayerView: NSView {
 
     /// Frees the decoder and the player (the still stays). The next `.playing` builds it again.
     public func releasePlayer(keepState: Bool = false) {
+        // Own pool: anything AVFoundation autoreleases while tearing down (including references to the player) is
+        // dropped now, not whenever the host's outer pool drains (a screen-saver host can stay idle for hours).
+        autoreleasepool { releasePlayerNow(keepState: keepState) }
+    }
+
+    private func releasePlayerNow(keepState: Bool) {
         generation += 1
         prepareTask?.cancel()
         prepareTask = nil
@@ -241,6 +247,10 @@ public final class PackPlayerView: NSView {
     // MARK: Display
 
     private func applyDisplay() {
+        autoreleasepool { applyDisplayNow() }
+    }
+
+    private func applyDisplayNow() {
         guard let preset, let folder else { state = .empty; return }
         // Speed and layout can change without rebuilding the player.
         player?.defaultRate = Float(preset.speed)
@@ -279,6 +289,10 @@ public final class PackPlayerView: NSView {
     }
 
     private func refreshState() {
+        autoreleasepool { refreshStateNow() }
+    }
+
+    private func refreshStateNow() {
         guard let player else { return }
         if case .failed = state { return }
         if state == .finished { return }
@@ -341,7 +355,7 @@ public final class PackPlayerView: NSView {
                 let audio = await SilentVideo.audioTrackCount(composition)
                 guard let self, !Task.isCancelled, self.generation == gen, self.player === qp else { return }
                 self.playingAudioTrackCount = audio
-                self.attach(composition, to: qp, preset: preset, generation: gen)
+                autoreleasepool { self.attach(composition, to: qp, preset: preset, generation: gen) }
             } catch {
                 guard let self, !Task.isCancelled, self.generation == gen else { return }
                 self.fail((error as? PackError)?.message ?? error.localizedDescription)

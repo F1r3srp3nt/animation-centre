@@ -46,10 +46,17 @@ DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
             // Diagnostic phase: does tearing the view down free it (held by the visible view) or not (a leak)?
             window.contentView = nil
             window.orderOut(nil)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                let cls2 = bundle.principalClass as? NSObject.Type
-                let count = (cls2?.value(forKey: "hcgLivePlayerCount") as? Int) ?? -1
-                print("after removing the saver view: live players \(count)")
+            let cls2 = bundle.principalClass as? NSObject.Type
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                print("after removing the saver view: live players \((cls2?.value(forKey: "hcgLivePlayerCount") as? Int) ?? -1)")
+                // One ordinary event: AppKit drains the main thread's outer autorelease pool after handling it.
+                if let e = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+                                              windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0) {
+                    NSApp.postEvent(e, atStart: false)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    print("after one event (outer autorelease pool drained): live players \((cls2?.value(forKey: "hcgLivePlayerCount") as? Int) ?? -1)")
+                }
             }
         }
         let ok = playing && released && peak == 1
