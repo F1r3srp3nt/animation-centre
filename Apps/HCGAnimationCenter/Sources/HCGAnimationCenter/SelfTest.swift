@@ -571,6 +571,11 @@ enum SelfTest {
         record("Renderer plays a clip that has a sound track with no audio track in the player",
                playing && t1 > t0 + 1 && view.playingAudioTrackCount == 0 && silentOK,
                "state \(view.state.label), time \(String(format: "%.2f→%.2f", t0, t1)), audio tracks in item \(view.playingAudioTrackCount.map(String.init) ?? "?"), process audio output \(s.sawOutput), input \(s.sawInput) (\(s.samples) samples) · control: \(control)")
+        // Released while the view stays on screen (as in the screen saver, or when changing wallpaper in place).
+        view.display = .still
+        let releasedInPlace = await wait(5) { PackPlayerView.livePlayerCount == 0 }
+        record("Player released while its view stays on screen", releasedInPlace,
+               "live players \(PackPlayerView.livePlayerCount) after switching the visible view to its still")
         view.unload()
         window.orderOut(nil)
         window.close()

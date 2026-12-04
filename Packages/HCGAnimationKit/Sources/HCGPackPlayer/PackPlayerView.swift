@@ -92,7 +92,8 @@ public final class PackPlayerView: NSView {
 
     private let colourLayer = CALayer()
     private let stillLayer = CALayer()
-    private let videoLayer = AVPlayerLayer()
+    /// Replaced on every release: an AVPlayerLayer that stays in a live layer tree can keep its last player alive.
+    private var videoLayer = AVPlayerLayer()
     private var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
     private var asset: AVAsset?
@@ -199,11 +200,29 @@ public final class PackPlayerView: NSView {
         player?.removeAllItems()
         player?.replaceCurrentItem(with: nil)
         player = nil
-        videoLayer.player = nil
+        if videoLayer.player != nil {
+            videoLayer.player = nil
+            replaceVideoLayer()
+        }
         videoLayer.isHidden = true
         asset = nil
         playingAudioTrackCount = nil
         if !keepState { showStillState(stillReason) }
+    }
+
+    /// Swaps in a fresh video layer so nothing on screen can hold on to a released player.
+    private func replaceVideoLayer() {
+        let fresh = AVPlayerLayer()
+        fresh.videoGravity = .resize
+        fresh.actions = videoLayer.actions
+        fresh.contentsScale = videoLayer.contentsScale
+        fresh.isHidden = true
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fresh.frame = videoLayer.frame
+        layer?.replaceSublayer(videoLayer, with: fresh)
+        CATransaction.commit()
+        videoLayer = fresh
     }
 
     static func samePlayback(_ a: BackgroundPreset, _ b: BackgroundPreset) -> Bool {
