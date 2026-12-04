@@ -21,7 +21,7 @@ window.contentView = view
 window.orderFrontRegardless()
 view.startAnimation()
 
-func diag() -> [String: Any] { (view.value(forKey: "hcgDiagnostics") as? [String: Any]) ?? [:] }
+func diag() -> [String: Any] { autoreleasepool { (view.value(forKey: "hcgDiagnostics") as? [String: Any]) ?? [:] } }
 var t0 = -1.0
 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { t0 = diag()["time"] as? Double ?? -1 }
 DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {

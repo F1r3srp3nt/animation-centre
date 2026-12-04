@@ -108,12 +108,14 @@ public final class PackPlayerView: NSView {
     /// Every AVPlayer this renderer creates, held weakly: tests and diagnostics use it to prove that players are
     /// released when a wallpaper changes, stops, or the app quits.
     private static let livePlayerTable = NSHashTable<AVQueuePlayer>.weakObjects()
-    public static var livePlayerCount: Int { livePlayerTable.allObjects.count }
+    /// Counted inside an autorelease pool: `allObjects` returns an autoreleased array of strong references, and in a
+    /// process whose pool rarely drains (an idle host) the measurement itself would keep released players alive.
+    public static var livePlayerCount: Int { autoreleasepool { livePlayerTable.allObjects.count } }
 
     /// What each live player still holds (diagnostics: a released player must hold no item, i.e. no decoder).
     public static var livePlayerDetails: [String] {
-        livePlayerTable.allObjects.map {
-            "items=\($0.items().count) current=\($0.currentItem != nil) rate=\($0.rate) retain=\(CFGetRetainCount($0))"
+        autoreleasepool {
+            livePlayerTable.allObjects.map { "items=\($0.items().count) current=\($0.currentItem != nil) rate=\($0.rate)" }
         }
     }
 
