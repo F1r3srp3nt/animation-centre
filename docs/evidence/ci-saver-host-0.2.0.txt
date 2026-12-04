@@ -1,0 +1,4 @@
+loaded com.hakmicapitalgroup.animationcenter.saver principal HCGAnimationSaverView executable HCGAnimationSaver
+running: audioTracks=0 livePlayerDetails=items=3 current=true rate=1.0 livePlayers=1 pack=HCG Orbital Command placement=screen-saver state=Playing still=true time=7.160469042 videoOnScreen=true
+live players while running: 1; after stopAnimation (0.25 s): 0 [], state=Still frame — Still frame selected
+PASS saver plays (time 1.16→7.16, 0 audio tracks, 1 player) and releases its player

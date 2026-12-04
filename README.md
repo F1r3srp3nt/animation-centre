@@ -4,7 +4,9 @@ Animated backgrounds from your own clips — **Mac studio and desktop player** f
 pack** that travels to the iOS project, HCG apps built with HCG Executable Maker, and (later) Windows, Linux, Android
 and the web. By Hakmi Capital Group.
 
-**Milestone 1 (this branch):** Mac app, pack format + sample pack, Maker-built demo, one-item online catalog.
+**0.2.0:** silent-by-construction playback (audio investigation), screen saver module for showing the animation
+while the Mac is locked, still-frame Lock Screen fallback, redesigned sidebar — see [CHANGELOG.md](CHANGELOG.md).
+**0.1.0:** Mac app, pack format + sample pack, Maker-built demo, one-item online catalog.
 Release and publishing stay manual: nothing here signs with a Developer ID, notarises, uploads or hosts anything.
 
 | | |

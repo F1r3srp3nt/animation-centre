@@ -39,7 +39,8 @@ Screen** shows this Mac's macOS version, the status of all five surfaces, and bu
 See `VERIFICATION.md`: the module loads the way macOS loads it (bundle → principal class → `ScreenSaverView`), plays
 with 0 audio tracks and no audio I/O, and releases its player on stop; the app installs it with a pack and a valid
 signature; the still fallback sets and restores the wallpaper; and (informational) the module was started in macOS's
-own `ScreenSaverEngine`. **Locking, Touch ID, sleep/wake while locked, multiple real displays and login/FileVault were
+own `ScreenSaverEngine` — which showed Apple's default saver: on macOS 26 the legacy selection key is ignored, so
+selection has to be done in System Settings (as the app instructs). **Locking, Touch ID, sleep/wake while locked, multiple real displays and login/FileVault were
 not tested** — a VM in CI cannot lock securely or reboot through FileVault.
 
 ## Test on your Mac (observed results go here)

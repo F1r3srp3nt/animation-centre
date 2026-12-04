@@ -53,7 +53,12 @@ See `VERIFICATION.md` for the run. The self-test measures this process with Core
 | No audio I/O after stopping; 20 apply/stop cycles leave 0 players | |
 | Screen saver module in a host process: plays, 0 audio tracks, player released after stop; `hcg-audio-probe` sees no I/O from it | |
 
-These run on GitHub's macOS VMs (no Bluetooth, no AirPods; the audio device, if any, is virtual). They prove the app
+Results at the tested commit `ffd2abd` (VM audio device: "Apple Virtual Sound Device"): **control — muted player
+with the sound track enabled ran audio output: true; renderer on the same clip — output false, input false, 0 audio
+tracks;** app idle, desktop wallpaper, after stop and the screen saver — no audio I/O; 0 players left after stop,
+wallpaper change and 20 apply/stop cycles; screen saver player released 0.25 s after it stopped.
+
+These run on GitHub's macOS VMs (no Bluetooth, no AirPods; the audio device is virtual). They prove the app
 does not run audio I/O; they do **not** prove what your AirPods did.
 
 ## 4. Test on your Mac (observed results)

@@ -114,6 +114,14 @@ use a landscape placement.
 
 ## 0.2.0 — silent playback, screen saver / Lock Screen, sidebar
 
+**Tested commit `ffd2abd`** — CI run 47311846634, all three jobs green:
+<https://github.com/F1r3srp3nt/animation-centre/actions/runs/47311846634>. Mac build: artifact
+`hcg-animation-center-mac` of that run, `HCG-Animation-Center-mac.zip`, SHA-256
+`d80c56302902dfa68b00aa93ff9c4461794ebc3de32646bebd08b1a328860b2c`. Self-test **43 / 43**
+([evidence/ci-self-test-0.2.0.json](evidence/ci-self-test-0.2.0.json)); screen saver host
+([evidence/ci-saver-host-0.2.0.txt](evidence/ci-saver-host-0.2.0.txt)); audio probe during the screen saver tests
+([evidence/ci-audio-probe-0.2.0.log](evidence/ci-audio-probe-0.2.0.log)).
+
 **Still no physical Mac.** Everything below ran in the Linux container or on GitHub-hosted macOS 26.7.2 virtual
 machines ("Apple M1 (Virtual)", one 1024×768 display, audio device "Apple Virtual Sound Device", no Bluetooth).
 Nothing here is an observation of your AirPods, your lock screen, Touch ID, FileVault or your displays. The tests for
@@ -131,7 +139,7 @@ those are in `AUDIO-INVESTIGATION.md` §4 and `LOCK-SCREEN.md` (tables L1–L10)
 | 20 × apply/stop | played and stopped every time, 0 windows, 0 window objects, **0 AVPlayers** alive |
 | Import of a clip with sound | 1 audio track → 0; video untouched (passthrough) |
 | Binaries (app, probe, screen saver) | no MediaPlayer / AVFAudio framework; no Now Playing, remote commands, audio engine / session, capture; no microphone key |
-| Screen saver module | universal **MH_BUNDLE**, valid signature; loaded like macOS loads it (bundle → principal class → `ScreenSaverView`); plays the *screen-saver* placement full screen with 0 audio tracks; `hcg-audio-probe` saw no audio I/O from it |
+| Screen saver module | universal **MH_BUNDLE**, valid signature; loaded like macOS loads it (bundle → principal class → `ScreenSaverView`); plays the *screen-saver* placement full screen (time 1.16 → 7.16 s), 0 audio tracks, 1 player; **player released 0.25 s after `stopAnimation`**; `hcg-audio-probe` saw no audio I/O at all |
 | App installs the screen saver with a pack | pack verified inside, ad-hoc re-signed, signature valid, screen-saver placement present |
 | Still fallback | poster became the system wallpaper (asynchronously, via macOS), then the previous wallpaper was restored exactly |
 | macOS's own ScreenSaverEngine | **started Apple's default saver, not ours**: the legacy `com.apple.screensaver moduleDict` key no longer selects a saver on macOS 26. Selection must be done in System Settings (the app says so). `legacyScreenSaver` was not started; nothing lingered 6 s after stopping. |
@@ -153,13 +161,15 @@ Low Power, heat — same as 0.1.0, all still passing.
   no media, no audio).
 - A CI step that piped through `tee` hid a failing exit code; fixed with `pipefail`.
 
+![screen saver](evidence/ci-screen-saver-0.2.0.jpg)
+
 ### Sidebar before / after
 
 ![before and after](evidence/sidebar-before-after.jpg)
 
 Before: the 0.1.0 sidebar (CI screenshot; the reference screenshot you mentioned did not reach the build session).
 After: 0.2.0 on the same 1024-pixel VM screen. Snapshots of the Library, Desktop and Screen Saver / Lock Screen pages
-are in the CI artifact (`screens/ui/`).
+are in `evidence/ui-0.2.0-*.jpg`.
 
 ### Not verified
 

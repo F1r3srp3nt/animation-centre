@@ -1,0 +1,281 @@
+{
+  "app": "0.2.0",
+  "checks": [
+    {
+      "detail": "18 samples over 2 s; output false, input false",
+      "name": "App running without wallpaper: no audio output or input",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "HCG Orbital Command, 5 placements, 3.6 MB",
+      "name": "Sample pack seeded into the library",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "media 32307504e32b…",
+      "name": "Sample pack checksums",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "3840x2160 12.00 s avc1",
+      "name": "4K clip probed with AVFoundation",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "media.mp4 3840x2160 12.00 s origin video, poster 587381 bytes, 5 placements, muted",
+      "name": "Import MP4",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "media.mov 3840x2160 12.00 s origin video, poster 587381 bytes, 5 placements, muted",
+      "name": "Import MOV",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "media.mov 320x180 1.20 s origin gif, poster 5172 bytes, 5 placements, muted",
+      "name": "Import GIF (converted to H.264)",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "media.mp4 could not be read as a video (Cannot Open).",
+      "name": "Damaged file refused",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "fill at 1.0×: Playing, time 0.00→0.89, layout 552x311 (C core 552x311)",
+      "name": "Placement Desktop renders",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "crop at 1.0×: Playing, time 0.00→0.84, layout 855x481 (C core 855x481)",
+      "name": "Placement App Background renders",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "crop at 0.75×: Playing, time 0.00→0.67, layout 552x310 (C core 552x310)",
+      "name": "Placement Banner renders",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "fit at 1.5×: Playing, time 0.00→1.29, layout 222x124 (C core 222x124)",
+      "name": "Placement Loading Screen renders",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "fill at 1.0×: Playing, time 0.00→0.90, layout 552x311 (C core 552x311)",
+      "name": "Placement Screen Saver renders",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "trim 0–1 s at 2×: Finished (holding last frame)",
+      "name": "Play once holds the last frame",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "Still frame — playback unavailable: simulated",
+      "name": "Unplayable video shows the still",
+      "simulated": true,
+      "status": "pass"
+    },
+    {
+      "detail": "1 window(s) for 1 display(s): display 1: 1024x768 level -2147483623 visible true player Playing",
+      "name": "Apply to Desktop plays on every display",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "level -2147483623",
+      "name": "Desktop windows cover each display at desktop level, ignore the mouse, join all Spaces",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "1 on-screen window(s) at the desktop level",
+      "name": "Window server shows the desktop windows on screen",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "times [\"0.86\"]",
+      "name": "Desktop video advances",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "20.2% of pixels differ from the normal desktop; 17.82% change between frames 1 s apart",
+      "name": "Animation visible on the desktop (screenshots)",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "paused true, resumed true",
+      "name": "Pause and resume (menu bar commands)",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "added → true, removed+resized → true, back to real displays → true",
+      "name": "Display added, removed and resized",
+      "simulated": true,
+      "status": "pass"
+    },
+    {
+      "detail": "paused true, released true, resumed true, advancing true",
+      "name": "Sleep pauses, frees decoders after 8 s; wake resumes",
+      "simulated": true,
+      "status": "pass"
+    },
+    {
+      "detail": "Playing on the desktop",
+      "name": "Displays asleep and screen lock pause and resume",
+      "simulated": true,
+      "status": "pass"
+    },
+    {
+      "detail": "reduceMotion true, lowPower true, lowPower→normal desktop true, thermal true, back to playing true",
+      "name": "Still-frame fallback: Reduce Motion, Low Power (still / normal desktop), heat",
+      "simulated": true,
+      "status": "pass"
+    },
+    {
+      "detail": "0 on-screen desktop windows left",
+      "name": "Stop closes every desktop window",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "/System/Library/Desktop Pictures/Solid Colors/Black.png",
+      "name": "System wallpaper never modified",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "0.00% of pixels differ",
+      "name": "Normal desktop restored (screenshot matches the one before Apply)",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "played every time true, stopped every time true, windows left 0, window objects alive 0/20, AVPlayers alive 0, memory 119 → 84 MB",
+      "name": "Repeated apply/stop ×20",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "",
+      "name": "System wallpaper still unchanged after repeated apply/stop",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "source audio tracks 1 → imported audio 0, video 1",
+      "name": "Import keeps the video track only",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "state Playing, time 0.00→3.02, audio tracks in item 0, process audio output false, input false (21 samples) · control: muted AVPlayer with the sound track enabled ran audio output: true",
+      "name": "Renderer plays a clip that has a sound track with no audio track in the player",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "live players 0 after switching the visible view to its still",
+      "name": "Player released while its view stays on screen",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "desktop playing true, audio output false, input false; live players after switching to Pulse 1, after stop 0",
+      "name": "Desktop wallpaper with a sound track is silent; switching and stopping release players",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "output false, input false",
+      "name": "No audio I/O after stopping",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "enabled+playing → continueInMenuBar, disabled+playing → stopAndQuit, nothing playing → stopAndQuit",
+      "name": "Editor close: keeps playing only when enabled",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "HCG Orbital Command, 3.6 MB, poster poster.jpg",
+      "name": "Catalog loads (poster, size)",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "4F1C9A3E-2B7D-4E61-9C05-0D8A7B3E5F21-f8bb8706dec5d3c7.hcgpack",
+      "name": "Catalog download verified and cached for offline use",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "321060 bytes",
+      "name": "Catalog poster loads",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "error: A server with the specified hostname could not be found.",
+      "name": "Failed refresh keeps the previous catalog",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "The catalog must be served over HTTPS (got http).",
+      "name": "Plain HTTP catalog refused",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "installed HCG Orbital Command at HCG Animation.saver; pack verified; signature valid; screen-saver placement present",
+      "name": "Install screen saver with the selected pack (re-signed on this Mac)",
+      "simulated": false,
+      "status": "pass"
+    },
+    {
+      "detail": "before /System/Library/Desktop Pictures/Solid Colors/Black.png → during 4F1C9A3E-2B7D-4E61-9C05-0D8A7B3E5F21-1796379071.jpg → after /System/Library/Desktop Pictures/Solid Colors/Black.png",
+      "name": "Still fallback: poster as system wallpaper, then the previous wallpaper restored",
+      "simulated": false,
+      "status": "pass"
+    }
+  ],
+  "environment": {
+    "architecture": "arm64",
+    "audioOutputDevice": "Apple Virtual Sound Device (running somewhere: false)",
+    "controlMutedPlayerAudioOutput": "true",
+    "cpu": "Apple M1 (Virtual)",
+    "displays": "1024x768@1x",
+    "lowPowerMode": "false",
+    "macOS": "Version 26.7.2 (Build 25G332)",
+    "model": "VirtualMac2,1",
+    "perProcessAudioAPI": "yes (macOS 14.2+)",
+    "reduceMotion": "false",
+    "virtualMachine": "yes"
+  },
+  "summary": {
+    "failed": 0,
+    "passed": 43,
+    "skipped": 0
+  }
+}
