@@ -44,6 +44,8 @@ not tested** — a VM in CI cannot lock securely or reboot through FileVault.
 
 ## Test on your Mac (observed results go here)
 
+Before testing, run `lock-screen-status.sh` (in the download) and keep its output.
+
 Prepare: install and select the screen saver with your clip; Lock Screen → require password **Immediately**; a hot
 corner for *Start Screen Saver*; an external display connected for L6.
 

@@ -623,9 +623,11 @@ enum SelfTest {
             let before = desktopImages()
             do {
                 try model.lockStill.enable(item)
+                // macOS applies wallpaper changes asynchronously (WallpaperAgent): wait for them.
+                let set = await wait(8) { desktopImages().allSatisfy { $0.contains("LockScreenStill") } }
                 let during = desktopImages()
-                let set = during.allSatisfy { $0.contains("LockScreenStill") }
                 try model.lockStill.restore()
+                _ = await wait(8) { desktopImages() == before }
                 let after = desktopImages()
                 record("Still fallback: poster as system wallpaper, then the previous wallpaper restored", set && after == before && !model.lockStill.isActive,
                        "before \(before.first ?? "-") → during \((during.first as NSString?)?.lastPathComponent ?? "-") → after \(after.first ?? "-")")

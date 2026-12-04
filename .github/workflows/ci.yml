@@ -161,7 +161,7 @@ jobs:
       - name: Package for download (zip with ditto)
         run: |
           cd "$OUT" && mkdir -p bundle && cp -R "HCG Animation Center.app" "HCG Animation.saver" hcg-audio-probe bundle/
-          cp "$GITHUB_WORKSPACE/scripts/airpods-switch-test.sh" "$GITHUB_WORKSPACE/docs/INSTALL-MAC.md" bundle/
+          cp "$GITHUB_WORKSPACE/scripts/airpods-switch-test.sh" "$GITHUB_WORKSPACE/scripts/lock-screen-status.sh" "$GITHUB_WORKSPACE/docs/INSTALL-MAC.md" bundle/
           cd "$OUT/bundle" && ditto -c -k --sequesterRsrc . "../HCG-Animation-Center-mac.zip" && cd "$OUT"
           shasum -a 256 HCG-Animation-Center-mac.zip | tee HCG-Animation-Center-mac.zip.sha256
       - name: Upload
