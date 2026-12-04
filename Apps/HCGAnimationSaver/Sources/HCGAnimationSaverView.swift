@@ -62,8 +62,8 @@ final class HCGAnimationSaverView: ScreenSaverView {
             view.autoresizingMask = [.width, .height]
             addSubview(view)
             playerView = view
+            view.display = .still // until startAnimation: no decoder is created before the saver runs
             view.load(pack: pack, folder: folder, placement: placement)
-            view.display = .still // until startAnimation
             view.onStateChange = { [weak self] state in self?.log("state: \(state.label)") }
             log("loaded \(pack.name) [\(pack.id)] placement \(placement.rawValue) preview \(isPreview)")
         } catch {

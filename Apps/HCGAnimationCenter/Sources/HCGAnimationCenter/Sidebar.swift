@@ -255,6 +255,8 @@ struct LibraryList: View {
             .focusable()
             .focused(focus, equals: .library)
             .focusEffectDisabled()
+            .onAppear { if let id = model.selectedID { proxy.scrollTo(id, anchor: .center) } }
+            .onChange(of: model.selectedID) { _, id in if let id { withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(id) } } }
             .onKeyPress(.downArrow) { move(+1, in: items, proxy: proxy); return .handled }
             .onKeyPress(.upArrow) { move(-1, in: items, proxy: proxy); return .handled }
             .onKeyPress(.return) {
@@ -303,7 +305,7 @@ struct LibraryCard: View {
                 if let thumb { Image(nsImage: thumb).resizable().aspectRatio(contentMode: .fill) }
                 else { Image(systemName: "film").foregroundStyle(HCG.textMuted) }
             }
-            .frame(width: 104, height: 58)
+            .frame(width: 96, height: 54)
             .clipShape(RoundedRectangle(cornerRadius: 7))
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(selected ? HCG.cyan.opacity(0.7) : Color.white.opacity(0.10), lineWidth: 1))
             .shadow(color: selected ? HCG.cyan.opacity(0.25) : .black.opacity(0.4), radius: selected ? 6 : 3)
@@ -324,8 +326,10 @@ struct LibraryCard: View {
                         .lineLimit(2).truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("\(Int(item.pack.media.width))×\(Int(item.pack.media.height)) · \(formatSeconds(item.pack.media.duration)) · \(formatBytes(item.pack.totalBytes))")
+                Text("\(Int(item.pack.media.width))×\(Int(item.pack.media.height)) · \(formatSeconds(item.pack.media.duration))")
                     .font(.system(size: 11)).foregroundStyle(HCG.textSecondary).lineLimit(1).monospacedDigit()
+                Text("\(formatBytes(item.pack.totalBytes)) · \(item.pack.media.codec ?? item.pack.media.origin)")
+                    .font(.system(size: 10)).foregroundStyle(HCG.textMuted).lineLimit(1)
                 if !badges.isEmpty {
                     HStack(spacing: 4) { ForEach(badges, id: \.self) { BadgeView(badge: $0) } }
                 }
@@ -393,7 +397,7 @@ struct PlaybackDock: View {
     var body: some View {
         let status = model.desktop.status
         let item = model.items.first { $0.id == model.desktop.appliedPackID }
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             ZStack {
                 RoundedRectangle(cornerRadius: 6).fill(HCG.obsidian)
                 if let url = item?.posterURL, let img = NSImage(contentsOf: url) {
@@ -402,13 +406,13 @@ struct PlaybackDock: View {
                     Image(systemName: "display").foregroundStyle(HCG.textMuted).font(.system(size: 13))
                 }
             }
-            .frame(width: 64, height: 36).clipShape(RoundedRectangle(cornerRadius: 6))
+            .frame(width: 52, height: 30).clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.12)))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.desktop.appliedName ?? "Desktop")
                     .font(.system(size: 12, weight: .semibold)).foregroundStyle(HCG.text)
-                    .lineLimit(1).truncationMode(.tail)
+                    .lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
                     .help(model.desktop.appliedName ?? "Nothing on the desktop")
                 HStack(spacing: 5) {
                     Circle().fill(status.colour).frame(width: 6, height: 6)

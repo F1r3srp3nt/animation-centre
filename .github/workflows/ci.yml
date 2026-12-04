@@ -95,6 +95,7 @@ jobs:
           cat "$OUT/self-test.json"
       - name: Screen saver module — loaded like macOS loads it, plays silently, releases its player
         run: |
+          set -o pipefail
           SAVER="$OUT/HCG Animation.saver"
           file "$SAVER/Contents/MacOS/HCGAnimationSaver"
           lipo -archs "$SAVER/Contents/MacOS/HCGAnimationSaver"

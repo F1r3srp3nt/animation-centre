@@ -58,11 +58,11 @@ struct EditorView: View {
             }
             .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
             .background(HCG.background)
+            .overlay(alignment: .bottom) { BannerView() } // in the content area, never over the sidebar's dock
         }
         .navigationSplitViewStyle(.balanced)
         .background(HCG.background)
         .preferredColorScheme(.dark)
-        .overlay(alignment: .bottom) { BannerView() }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             loadDroppedURLs(providers) { model.importFiles($0) }
             return true

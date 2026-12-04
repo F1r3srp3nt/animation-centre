@@ -33,13 +33,19 @@ DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
     shot.arguments = ["-x", "-m", args.count > 3 ? args[3] : "/tmp/saver-host.png"]
     try? shot.run(); shot.waitUntilExit()
     let playing = (d["state"] as? String) == "Playing" && t1 > t0 + 1 && (d["audioTracks"] as? Int) == 0
+    let peak = d["livePlayers"] as? Int ?? -1
     view.stopAnimation()
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+    // AVFoundation frees a released player asynchronously: allow up to 5 s.
+    var waited = 0.0
+    func check() {
         let after = diag()
-        print("after stopAnimation: livePlayers=\(after["livePlayers"] ?? "?") state=\(after["state"] ?? "?")")
         let released = (after["livePlayers"] as? Int) == 0
-        print(playing && released ? "PASS saver plays (time \(String(format: "%.2f→%.2f", t0, t1)), 0 audio tracks) and releases its player" : "FAIL saver playing=\(playing) released=\(released)")
-        exit(playing && released ? 0 : 1)
+        if !released && waited < 5 { waited += 0.25; DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: check); return }
+        print("live players while running: \(peak); after stopAnimation (\(waited) s): \(after["livePlayers"] ?? "?"), state=\(after["state"] ?? "?")")
+        let ok = playing && released && peak == 1
+        print(ok ? "PASS saver plays (time \(String(format: "%.2f→%.2f", t0, t1)), 0 audio tracks, 1 player) and releases its player" : "FAIL saver playing=\(playing) released=\(released) players while running=\(peak)")
+        exit(ok ? 0 : 1)
     }
+    check()
 }
 app.run()
