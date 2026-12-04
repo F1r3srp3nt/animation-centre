@@ -1,4 +1,8 @@
-# Verification report — milestone 1
+# Verification report
+
+- **0.2.0 — silent playback, screen saver / Lock Screen, sidebar:** section *0.2.0* below.
+- **0.1.0 — first milestone:** the rest of this page.
+
 
 ## Where things ran
 
@@ -106,3 +110,58 @@ use a landscape placement.
 - The editor UI was launched and screenshotted, not driven step by step (trim drag, crop sliders, exports are covered by
   the hardware checklist H2/H18).
 - Lock Screen video: separate milestone, not started.
+
+
+## 0.2.0 — silent playback, screen saver / Lock Screen, sidebar
+
+**Still no physical Mac.** Everything below ran in the Linux container or on GitHub-hosted macOS 26.7.2 virtual
+machines ("Apple M1 (Virtual)", one 1024×768 display, audio device "Apple Virtual Sound Device", no Bluetooth).
+Nothing here is an observation of your AirPods, your lock screen, Touch ID, FileVault or your displays. The tests for
+those are in `AUDIO-INVESTIGATION.md` §4 and `LOCK-SCREEN.md` (tables L1–L10), with result tables left empty.
+
+### Observed on the macOS VMs
+
+| Area | Result |
+|---|---|
+| Control: muted `AVPlayer` with the clip's sound track enabled (what 0.1.0 did) | **ran audio output: true** (Core Audio per-process probe) |
+| Renderer on the same clip (video-only composition) | Playing, time advancing, **0 audio tracks in the item, audio output false, input false** |
+| App running with no wallpaper | no audio output or input |
+| Desktop wallpaper from a clip with a sound track | no audio I/O; after switching wallpaper and after stop, live players ≤ displays / 0 |
+| Player released while its view stays on screen | 0 live players |
+| 20 × apply/stop | played and stopped every time, 0 windows, 0 window objects, **0 AVPlayers** alive |
+| Import of a clip with sound | 1 audio track → 0; video untouched (passthrough) |
+| Binaries (app, probe, screen saver) | no MediaPlayer / AVFAudio framework; no Now Playing, remote commands, audio engine / session, capture; no microphone key |
+| Screen saver module | universal **MH_BUNDLE**, valid signature; loaded like macOS loads it (bundle → principal class → `ScreenSaverView`); plays the *screen-saver* placement full screen with 0 audio tracks; `hcg-audio-probe` saw no audio I/O from it |
+| App installs the screen saver with a pack | pack verified inside, ad-hoc re-signed, signature valid, screen-saver placement present |
+| Still fallback | poster became the system wallpaper (asynchronously, via macOS), then the previous wallpaper was restored exactly |
+| macOS's own ScreenSaverEngine | **started Apple's default saver, not ours**: the legacy `com.apple.screensaver moduleDict` key no longer selects a saver on macOS 26. Selection must be done in System Settings (the app says so). `legacyScreenSaver` was not started; nothing lingered 6 s after stopping. |
+| Leftover processes after quitting the app | none (`HCGAnimationCenter`, `HCGAnimationSaver`, `hcg-audio-probe`) |
+| Desktop from outside the app | 19.9 % of pixels differ from the normal desktop while playing, 24.4 % change between frames 1 s apart, 0.00 % difference after quit |
+| macOS version shown in the app | read from the system (VM: 26.7.2, build 25G332) |
+
+### Simulated (real code, imitated inputs)
+
+Display add/remove/resize, sleep/wake (with decoder release after 8 s), display sleep, screen lock, Reduce Motion,
+Low Power, heat — same as 0.1.0, all still passing.
+
+### Found and fixed during verification
+
+- **Audio:** see the control row — the 0.1.0 approach really did run audio output on a VM.
+- **Released players kept alive:** a player released while its view stayed on screen (screen saver, wallpaper change)
+  could linger. Fixes: the video layer is replaced on release; renderer work that touches AVFoundation runs in its own
+  autorelease pool; live-player counting no longer retains players. The lingering object held no item (no decoder,
+  no media, no audio).
+- A CI step that piped through `tee` hid a failing exit code; fixed with `pipefail`.
+
+### Sidebar before / after
+
+![before and after](evidence/sidebar-before-after.jpg)
+
+Before: the 0.1.0 sidebar (CI screenshot; the reference screenshot you mentioned did not reach the build session).
+After: 0.2.0 on the same 1024-pixel VM screen. Snapshots of the Library, Desktop and Screen Saver / Lock Screen pages
+are in the CI artifact (`screens/ui/`).
+
+### Not verified
+
+Real AirPods switching; locking, unlocking with password / Touch ID; sleep/wake while locked; multiple real displays;
+login / FileVault; the module inside `legacyScreenSaver` after selecting it in System Settings; macOS 27; energy use.

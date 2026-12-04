@@ -297,7 +297,13 @@ public final class PackPlayerView: NSView {
         if case .failed = state { return }
         if state == .finished { return }
         if !videoLayer.isReadyForDisplay { state = .loading; return }
-        state = display == .playing && player.timeControlStatus != .paused ? .playing : .paused
+        // "Playing" means frames are advancing; while AVFoundation waits to start (buffering, a busy machine) it is
+        // still loading.
+        switch player.timeControlStatus {
+        case .playing: state = display == .playing ? .playing : .paused
+        case .waitingToPlayAtSpecifiedRate: state = display == .playing ? .loading : .paused
+        default: state = .paused
+        }
     }
 
     private func fail(_ reason: String) {
