@@ -11,10 +11,37 @@ import Foundation
 import HCGAnimationPack
 import UniformTypeIdentifiers
 
+enum LibrarySort: String, CaseIterable, Identifiable {
+    case recent, name, duration, size
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .recent: return "Recently Added"
+        case .name: return "Name"
+        case .duration: return "Duration"
+        case .size: return "Size"
+        }
+    }
+}
+
+enum PlacementBadge: String {
+    case desktop = "Desktop"
+    case screenSaver = "Screen Saver"
+    case lockStill = "Lock Screen Still"
+}
+
 struct LibraryItem: Identifiable, Equatable {
     var pack: AnimationPack
     var folder: URL
     var id: String { pack.id }
+    /// The file the clip was imported from (recorded since 0.2.0).
+    var sourceFileName: String? { pack.generator?["sourceFile"]?.stringValue }
+    var details: String {
+        let m = pack.media
+        return [sourceFileName.map { "Imported from \($0)" }, "Pack: \(folder.lastPathComponent)/\(m.file)",
+                "\(Int(m.width))×\(Int(m.height)) · \(m.codec ?? "video") · \(formatSeconds(m.duration)) · \(formatBytes(pack.totalBytes))",
+                "\(pack.placements.count) placements · muted"].compactMap { $0 }.joined(separator: "\n")
+    }
     var mediaURL: URL { folder.appendingPathComponent(pack.media.file) }
     var posterURL: URL? { pack.files.first { $0.role == "poster" }.map { folder.appendingPathComponent($0.file) } }
 }
@@ -35,6 +62,8 @@ final class AppModel: ObservableObject {
     let monitor: SystemMonitor
     let desktop: DesktopPlayer
     let catalog: CatalogModel
+    let screenSaver: ScreenSaverIntegration
+    let lockStill: LockScreenStill
 
     @Published private(set) var items: [LibraryItem] = []
     @Published var selectedID: String? { didSet { if selectedID != oldValue { playhead.time = 0 } } }
@@ -44,6 +73,11 @@ final class AppModel: ObservableObject {
     /// The editor preview's playhead (its own object: it changes 30 times a second).
     let playhead = Playhead()
     @Published var editorOpen = true
+    @Published var destination: Destination = .library
+    @Published var librarySearch = ""
+    @Published var librarySort: LibrarySort = LibrarySort(rawValue: AppSettings.defaults.string(forKey: "librarySort") ?? "") ?? .recent {
+        didSet { AppSettings.defaults.set(librarySort.rawValue, forKey: "librarySort") }
+    }
 
     @Published var keepPlaying: Bool { didSet { AppSettings.keepPlayingWhenEditorCloses = keepPlaying } }
     @Published var resumeOnLaunch: Bool { didSet { AppSettings.defaults.set(resumeOnLaunch, forKey: AppSettings.Key.resumeOnLaunch) } }
@@ -65,6 +99,8 @@ final class AppModel: ObservableObject {
         self.monitor = monitor
         desktop = DesktopPlayer(monitor: monitor)
         catalog = CatalogModel(root: paths.catalog)
+        screenSaver = ScreenSaverIntegration(paths: paths)
+        lockStill = LockScreenStill(paths: paths)
         keepPlaying = AppSettings.keepPlayingWhenEditorCloses
         resumeOnLaunch = AppSettings.defaults.bool(forKey: AppSettings.Key.resumeOnLaunch)
         stillOnly = AppSettings.defaults.bool(forKey: AppSettings.Key.stillOnly)
@@ -72,10 +108,43 @@ final class AppModel: ObservableObject {
         // Re-publish nested objects so menu bar and editor views update.
         desktop.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         monitor.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        screenSaver.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        lockStill.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         catalog.library = self
     }
 
     var selected: LibraryItem? { items.first { $0.id == selectedID } }
+
+    /// The library as shown in the sidebar: filtered by the search text, in the chosen order.
+    var visibleItems: [LibraryItem] {
+        let q = librarySearch.trimmingCharacters(in: .whitespaces)
+        let filtered = q.isEmpty ? items : items.filter {
+            $0.pack.name.localizedCaseInsensitiveContains(q) || ($0.sourceFileName ?? "").localizedCaseInsensitiveContains(q)
+        }
+        switch librarySort {
+        case .recent: return filtered.sorted { ($0.pack.created ?? .distantPast) > ($1.pack.created ?? .distantPast) }
+        case .name: return filtered.sorted { $0.pack.name.localizedStandardCompare($1.pack.name) == .orderedAscending }
+        case .duration: return filtered.sorted { $0.pack.media.duration > $1.pack.media.duration }
+        case .size: return filtered.sorted { $0.pack.totalBytes > $1.pack.totalBytes }
+        }
+    }
+
+    /// Where each item is in use, for the sidebar badges.
+    func badges(for item: LibraryItem) -> [PlacementBadge] {
+        var b: [PlacementBadge] = []
+        if desktop.appliedPackID == item.id { b.append(.desktop) }
+        if screenSaver.installed?.packID == item.id { b.append(.screenSaver) }
+        if lockStill.record?.packID == item.id { b.append(.lockStill) }
+        return b
+    }
+
+    func rename(_ item: LibraryItem, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[index].pack.name = String(trimmed.prefix(120))
+        save(item.id)
+        if desktop.appliedPackID == item.id { desktop.update(pack: items[index].pack, folder: items[index].folder) }
+    }
     var selectedPlacement: Placement? { selected?.pack.placement(placement) }
 
     // MARK: Library

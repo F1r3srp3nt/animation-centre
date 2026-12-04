@@ -91,8 +91,41 @@ jobs:
         timeout-minutes: 20
         run: |
           APP="$OUT/HCG Animation Center.app"
-          "$APP/Contents/MacOS/HCGAnimationCenter" --self-test --report "$OUT/self-test.json" --screenshots "$OUT/screens"
+          "$APP/Contents/MacOS/HCGAnimationCenter" --self-test --include-wallpaper-test --report "$OUT/self-test.json" --screenshots "$OUT/screens" --snapshots "$OUT/screens/ui"
           cat "$OUT/self-test.json"
+      - name: Screen saver module — loaded like macOS loads it, plays silently, releases its player
+        run: |
+          SAVER="$OUT/HCG Animation.saver"
+          file "$SAVER/Contents/MacOS/HCGAnimationSaver"
+          lipo -archs "$SAVER/Contents/MacOS/HCGAnimationSaver"
+          codesign --verify --strict --deep --verbose=2 "$SAVER"
+          ! nm -u "$SAVER/Contents/MacOS/HCGAnimationSaver" | grep -E 'MPNowPlayingInfoCenter|MPRemoteCommandCenter|AVAudioEngine|AVAudioSession|AVCapture'
+          swiftc -O scripts/ci/saver-host.swift -o "$RUNNER_TEMP/saver-host"
+          "$OUT/hcg-audio-probe" --seconds 14 --interval 0.5 --log "$OUT/saver-host-audio.log" > /dev/null &
+          "$RUNNER_TEMP/saver-host" "$SAVER" 8 "$OUT/screens/saver-host.png" | tee "$OUT/saver-host.txt"
+          wait
+          cat "$OUT/saver-host-audio.log"
+          if grep "saver-host" "$OUT/saver-host-audio.log" | grep -q "OUTPUT\|INPUT"; then echo "the screen saver ran audio I/O"; exit 1; fi
+      - name: Screen saver in macOS's own screen-saver host (ScreenSaverEngine / legacyScreenSaver) — observed, informational
+        continue-on-error: true
+        run: |
+          mkdir -p "$HOME/Library/Screen Savers"
+          rm -rf "$HOME/Library/Screen Savers/HCG Animation.saver"
+          cp -R "$OUT/HCG Animation.saver" "$HOME/Library/Screen Savers/"
+          defaults -currentHost write com.apple.screensaver moduleDict -dict moduleName "HCG Animation" path "$HOME/Library/Screen Savers/HCG Animation.saver" type 0
+          "$OUT/hcg-audio-probe" --seconds 25 --interval 0.5 --log "$OUT/engine-audio.log" > /dev/null &
+          open -a /System/Library/CoreServices/ScreenSaverEngine.app
+          sleep 12
+          screencapture -x -m "$OUT/screens/engine-running.png" || true
+          pgrep -fl "ScreenSaverEngine|legacyScreenSaver" | tee "$OUT/engine-processes.txt" || true
+          killall ScreenSaverEngine 2>/dev/null || true
+          sleep 6
+          echo "--- processes 6 s after stopping:"; pgrep -fl "ScreenSaverEngine|legacyScreenSaver" | tee -a "$OUT/engine-processes.txt" || echo "(none)"
+          wait
+          cat "$OUT/engine-audio.log"
+          echo "--- saver log(s):"
+          find "$HOME/Library/Containers" "$TMPDIR" -name hcg-animation-saver.log 2>/dev/null | while read -r f; do echo "## $f"; cat "$f"; cp "$f" "$OUT/saver-in-engine.log"; done
+          rm -rf "$HOME/Library/Screen Savers/HCG Animation.saver"
       - name: Desktop seen from outside the app — screenshots before, while playing, after quit (restore)
         run: |
           APP="$OUT/HCG Animation Center.app"
@@ -109,6 +142,7 @@ jobs:
           osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f "HCG Animation Center.app/Contents/MacOS/HCGAnimationCenter"
           sleep 3
           ! pgrep -f "HCG Animation Center.app/Contents/MacOS/HCGAnimationCenter"
+          echo "Leftover HCG processes after quit: $(pgrep -fl 'HCGAnimationCenter|HCGAnimationSaver|hcg-audio-probe' || echo none)"
           screencapture -x -m "$OUT/screens/shell-4-after-quit.png"
           cat "$RUNNER_TEMP/hcg-home/Logs/events.log" || true
           v=$(python3 scripts/screen_diff.py "$OUT/screens/shell-1-before.png" "$OUT/screens/shell-2-playing.png")
@@ -126,7 +160,8 @@ jobs:
           osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f HCGAnimationCenter
       - name: Package for download (zip with ditto)
         run: |
-          cd "$OUT" && mkdir -p bundle && cp -R "HCG Animation Center.app" hcg-audio-probe bundle/ && cp ../scripts/airpods-switch-test.sh bundle/ 2>/dev/null || cp "$GITHUB_WORKSPACE/scripts/airpods-switch-test.sh" bundle/
+          cd "$OUT" && mkdir -p bundle && cp -R "HCG Animation Center.app" "HCG Animation.saver" hcg-audio-probe bundle/
+          cp "$GITHUB_WORKSPACE/scripts/airpods-switch-test.sh" "$GITHUB_WORKSPACE/docs/INSTALL-MAC.md" bundle/
           cd "$OUT/bundle" && ditto -c -k --sequesterRsrc . "../HCG-Animation-Center-mac.zip" && cd "$OUT"
           shasum -a 256 HCG-Animation-Center-mac.zip | tee HCG-Animation-Center-mac.zip.sha256
       - name: Upload
@@ -139,6 +174,8 @@ jobs:
             ${{ github.workspace }}/out/HCG-Animation-Center-mac.zip.sha256
             ${{ github.workspace }}/out/self-test.json
             ${{ github.workspace }}/out/screens
+            ${{ github.workspace }}/out/*.txt
+            ${{ github.workspace }}/out/*.log
           if-no-files-found: warn
           retention-days: 14
 

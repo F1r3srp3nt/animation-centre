@@ -12,43 +12,55 @@ import HCGPackPlayer
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum EditorSection: Hashable {
-    case item(String)
-    case catalog
-    case compatibility
+/// Where the main area points. Navigation is separate from the media library.
+enum Destination: String, CaseIterable, Identifiable {
+    case library, desktop, screenSaver, catalog, compatibility
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .library: return "Library"
+        case .desktop: return "Desktop"
+        case .screenSaver: return "Screen Saver / Lock Screen"
+        case .catalog: return "Catalog"
+        case .compatibility: return "Compatibility"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .library: return "square.stack.3d.down.right"
+        case .desktop: return "display"
+        case .screenSaver: return "lock.display"
+        case .catalog: return "cloud"
+        case .compatibility: return "square.grid.3x3"
+        }
+    }
 }
 
 struct EditorView: View {
     @EnvironmentObject var model: AppModel
-    @State private var section: EditorSection?
 
     var body: some View {
-        HStack(spacing: 0) {
-            LibrarySidebar(section: $section)
-                .frame(width: 270)
-            Divider().overlay(HCG.divider)
+        HSplitView {
+            Sidebar()
+                .frame(minWidth: 250, idealWidth: 304, maxWidth: 460)
             Group {
-                switch section {
+                switch model.destination {
+                case .library:
+                    if model.selected != nil { PackEditor() } else { EmptyLibraryView() }
+                case .desktop: DesktopPage()
+                case .screenSaver: ScreenSaverPage()
                 case .catalog: CatalogView()
                 case .compatibility: CompatibilityView()
-                default:
-                    if model.selected != nil { PackEditor() } else { EmptyLibraryView() }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(minWidth: 620, maxWidth: .infinity, maxHeight: .infinity)
+            .background(HCG.background)
         }
         .background(HCG.background)
         .preferredColorScheme(.dark)
         .overlay(alignment: .bottom) { BannerView() }
-        .onAppear {
-            if section == nil, let id = model.selectedID { section = .item(id) }
-        }
-        .onChange(of: section) { _, new in
-            if case .item(let id) = new { model.selectedID = id }
-        }
-        .onChange(of: model.selectedID) { _, new in
-            if let new, section != .catalog, section != .compatibility { section = .item(new) }
-        }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             loadDroppedURLs(providers) { model.importFiles($0) }
             return true
@@ -68,116 +80,6 @@ func loadDroppedURLs(_ providers: [NSItemProvider], completion: @escaping @MainA
         }
     }
     group.notify(queue: .main) { MainActor.assumeIsolated { completion(urls) } }
-}
-
-// MARK: - Sidebar
-
-struct LibrarySidebar: View {
-    @EnvironmentObject var model: AppModel
-    @Binding var section: EditorSection?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [HCG.cyan, HCG.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    Text("HCG").font(.system(size: 11, weight: .heavy)).foregroundStyle(HCG.onAccent)
-                }
-                .frame(width: 34, height: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Animation Center").font(.system(size: 14, weight: .semibold)).foregroundStyle(HCG.text)
-                    Text("Hakmi Capital Group").font(.system(size: 10)).foregroundStyle(HCG.textMuted)
-                }
-            }
-            .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 14)
-
-            HStack {
-                Text("LIBRARY").font(.system(size: 10, weight: .semibold)).tracking(1.2).foregroundStyle(HCG.textMuted)
-                Spacer()
-                Button { model.chooseFilesToImport() } label: { Label("Import", systemImage: "plus") }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .help("Import MP4, MOV or GIF (or drop files on the window)")
-            }
-            .padding(.horizontal, 16).padding(.bottom, 6)
-
-            List(selection: $section) {
-                ForEach(model.items) { item in
-                    LibraryRow(item: item, onDesktop: model.desktop.appliedPackID == item.id)
-                        .tag(EditorSection.item(item.id))
-                        .contextMenu {
-                            Button("Apply to Desktop") { model.selectedID = item.id; model.applySelectedToDesktop() }
-                            Button("Export Pack…") { model.exportPack(item) }
-                            Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.folder]) }
-                            Divider()
-                            Button("Move to Trash", role: .destructive) { model.delete(item) }
-                        }
-                }
-                Section("Online") {
-                    Label("Catalog", systemImage: "cloud").tag(EditorSection.catalog)
-                    Label("Platform compatibility", systemImage: "square.grid.3x3").tag(EditorSection.compatibility)
-                }
-            }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
-
-            DesktopStatusFooter()
-        }
-        .background(HCG.backgroundSecondary)
-    }
-}
-
-struct LibraryRow: View {
-    let item: LibraryItem
-    let onDesktop: Bool
-    @State private var thumb: NSImage?
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 6).fill(HCG.input)
-                if let thumb { Image(nsImage: thumb).resizable().aspectRatio(contentMode: .fill) }
-            }
-            .frame(width: 64, height: 40).clipShape(RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(onDesktop ? HCG.cyan : HCG.divider, lineWidth: onDesktop ? 1.5 : 1))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.pack.name).font(.system(size: 12, weight: .medium)).foregroundStyle(HCG.text).lineLimit(1)
-                Text("\(Int(item.pack.media.width))×\(Int(item.pack.media.height)) · \(formatSeconds(item.pack.media.duration)) · \(formatBytes(item.pack.totalBytes))")
-                    .font(.system(size: 10)).foregroundStyle(HCG.textMuted).lineLimit(1)
-                if onDesktop { Text("ON DESKTOP").font(.system(size: 9, weight: .bold)).foregroundStyle(HCG.cyan) }
-            }
-        }
-        .padding(.vertical, 3)
-        .task(id: item.posterURL) {
-            if let url = item.posterURL { thumb = NSImage(contentsOf: url) }
-        }
-    }
-}
-
-struct DesktopStatusFooter: View {
-    @EnvironmentObject var model: AppModel
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            StatusPill(text: model.desktop.status.label, color: model.desktop.status.colour)
-            if let name = model.desktop.appliedName {
-                Text(name).font(.system(size: 11)).foregroundStyle(HCG.textSecondary).lineLimit(1)
-            }
-            if model.desktop.status.isActive {
-                HStack {
-                    if model.desktop.isPausedByUser {
-                        Button("Resume") { model.desktop.resume() }.buttonStyle(SecondaryButtonStyle())
-                    } else {
-                        Button("Pause") { model.desktop.pause() }.buttonStyle(SecondaryButtonStyle())
-                    }
-                    Button("Stop") { model.stopDesktop() }.buttonStyle(SecondaryButtonStyle())
-                }
-            }
-            Toggle("Keep playing when the editor closes", isOn: $model.keepPlaying)
-                .toggleStyle(.checkbox).font(.system(size: 11)).foregroundStyle(HCG.textSecondary)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(HCG.background.opacity(0.6))
-    }
 }
 
 struct EmptyLibraryView: View {
@@ -398,6 +300,12 @@ struct PlacementChrome: View {
                 }
                 .padding(12)
                 Spacer()
+            }
+        case .screenSaver:
+            VStack {
+                HStack { Spacer(); Text("Screen Saver").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.6)).padding(6) }
+                Spacer()
+                Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.white.opacity(0.55)).padding(.bottom, 14)
             }
         case .loadingScreen:
             VStack(spacing: 8) {

@@ -26,6 +26,15 @@ enum HCG {
     static let error = Color(hex: 0xF16B75)
     static let onAccent = Color(hex: 0x04121A)
     static let divider = Color(hex: 0xD9E2EB).opacity(0.12)
+    // Sidebar surfaces
+    static let obsidian = Color(hex: 0x05070B)
+    static let navy = Color(hex: 0x0B1426)
+    static let navyRaised = Color(hex: 0x122039)
+    static let violet = Color(hex: 0x8B5CF6)
+    static let chrome = LinearGradient(colors: [Color(hex: 0xEEF3F8), Color(hex: 0x9AA8B8), Color(hex: 0xD9E2EB)],
+                                       startPoint: .top, endPoint: .bottom)
+    static let chromeEdge = LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.04)],
+                                           startPoint: .top, endPoint: .bottom)
 }
 
 extension Color {
@@ -57,11 +66,12 @@ struct HCGCard<Content: View>: View {
 
 struct PrimaryButtonStyle: ButtonStyle {
     var tint: Color = HCG.cyan
+    var compact = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: compact ? 12 : 13, weight: .semibold))
             .foregroundStyle(HCG.onAccent)
-            .padding(.horizontal, 16).padding(.vertical, 9)
+            .padding(.horizontal, compact ? 11 : 16).padding(.vertical, compact ? 6 : 9)
             .background(RoundedRectangle(cornerRadius: 9).fill(tint.opacity(configuration.isPressed ? 0.75 : 1)))
             .shadow(color: tint.opacity(0.35), radius: configuration.isPressed ? 2 : 10)
     }

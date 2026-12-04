@@ -17,6 +17,7 @@ import Foundation
 import HCGAnimationPack
 import HCGPackPlayer
 import ImageIO
+import SwiftUI
 import UniformTypeIdentifiers
 
 @MainActor
@@ -98,6 +99,12 @@ enum SelfTest {
         editorLifecycle()
         section = "catalog"; print("== \(section)")
         await catalog(paths: paths)
+        section = "screen saver"; print("== \(section)")
+        await screenSaver(model, wallpaperTest: args.contains("--include-wallpaper-test"))
+        if let dir = argument("--snapshots", in: args) {
+            section = "snapshots"; print("== \(section)")
+            await snapshots(model, to: URL(fileURLWithPath: dir, isDirectory: true))
+        }
 
         let failed = checks.filter { $0.status == "fail" }.count
         let json: JSONValue = [
@@ -587,6 +594,77 @@ enum SelfTest {
         if AudioActivity.isSupported {
             record("No audio I/O after stopping", !after.sawOutput && !after.sawInput, "output \(after.sawOutput), input \(after.sawInput)")
         }
+    }
+
+    // MARK: Screen saver + still fallback
+
+    static func screenSaver(_ model: AppModel, wallpaperTest: Bool) async {
+        let saver = model.screenSaver
+        guard let item = model.items.first(where: { $0.pack.name == "HCG Orbital Command" }) ?? model.items.first else { return }
+        guard saver.templateURL != nil else {
+            record("Screen saver module bundled in the app", false, "Contents/Resources/ScreenSaver/HCG Animation.saver missing")
+            return
+        }
+        await saver.install(item)
+        let packDir = saver.installURL.appendingPathComponent("Contents/Resources/Pack")
+        var ok = saver.installed?.packID == item.id
+        var detail = "installed \(saver.installed?.packName ?? "nothing") at \(saver.installURL.lastPathComponent)"
+        do {
+            try AnimationPack.read(contentsOf: packDir).verify(in: packDir)
+            try await ScreenSaverIntegration.run("/usr/bin/codesign", ["--verify", "--strict", "--deep", saver.installURL.path])
+            detail += "; pack verified; signature valid"
+        } catch { ok = false; detail += "; \(error.localizedDescription)" }
+        let screenSaverPlacement = (try? AnimationPack.read(contentsOf: packDir))?.placement(.screenSaver) != nil
+        record("Install screen saver with the selected pack (re-signed on this Mac)", ok && screenSaverPlacement,
+               detail + (screenSaverPlacement ? "; screen-saver placement present" : "; NO screen-saver placement"))
+        if wallpaperTest {
+            let before = desktopImages()
+            do {
+                try model.lockStill.enable(item)
+                let during = desktopImages()
+                let set = during.allSatisfy { $0.contains("LockScreenStill") }
+                try model.lockStill.restore()
+                let after = desktopImages()
+                record("Still fallback: poster as system wallpaper, then the previous wallpaper restored", set && after == before && !model.lockStill.isActive,
+                       "before \(before.first ?? "-") → during \((during.first as NSString?)?.lastPathComponent ?? "-") → after \(after.first ?? "-")")
+            } catch { record("Still fallback: poster as system wallpaper, then restored", false, error.localizedDescription) }
+        }
+    }
+
+    // MARK: Interface snapshots (real views, real window)
+
+    static func snapshots(_ model: AppModel, to dir: URL) async {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        model.loadLibrary()
+        if let gif = model.items.first(where: { $0.pack.media.origin == "gif" }) { model.rename(gif, to: "Pulse Loop (GIF)") }
+        if let sample = model.items.first(where: { $0.pack.name == "HCG Orbital Command" }) {
+            model.selectedID = sample.id
+            model.applySelectedToDesktop()
+            _ = await wait(10) { model.desktop.status == .playing }
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900), styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+                              backing: .buffered, defer: false)
+        window.titlebarAppearsTransparent = true
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: EditorView().environmentObject(model))
+        window.setFrame(NSRect(x: 0, y: 0, width: 1440, height: 900), display: true)
+        window.orderFrontRegardless()
+        for (destination, name) in [(Destination.library, "after-library"), (.screenSaver, "after-screen-saver"), (.desktop, "after-desktop")] {
+            model.destination = destination
+            await sleep(2.5)
+            let url = dir.appendingPathComponent("\(name).png")
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            p.arguments = ["-x", "-o", "-l\(window.windowNumber)", url.path]
+            try? p.run()
+            let deadline = Date().addingTimeInterval(10)
+            while p.isRunning && Date() < deadline { usleep(50_000) }
+            if p.isRunning { p.terminate() }
+            print("snapshot \(url.lastPathComponent): \(FileManager.default.fileExists(atPath: url.path) ? "saved" : "not saved")")
+        }
+        window.orderOut(nil)
+        window.close()
+        model.stopDesktop()
     }
 
     // MARK: Editor lifecycle

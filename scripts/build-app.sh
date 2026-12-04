@@ -11,8 +11,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 OUT="$ROOT/build"
-VERSION="0.1.0"
-BUILD="1"
+VERSION="0.2.0"
+BUILD="2"
 ARCHS=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -50,6 +50,12 @@ for s in 16 32 128 256 512; do
   sips -z $((s*2)) $((s*2)) "$PKG/Resources/AppIcon-1024.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+
+echo "== screen saver module (template inside the app; the app copies your pack into it on Install)"
+mkdir -p "$APP/Contents/Resources/ScreenSaver"
+scripts/build-saver.sh --output "$APP/Contents/Resources/ScreenSaver" --version "$VERSION" --build "$BUILD"
+echo "== screen saver module with the sample pack (ready to double-click / install by hand)"
+scripts/build-saver.sh --output "$OUT" --pack "$ROOT/Samples/OrbitalCommand.hcgpack" --version "$VERSION" --build "$BUILD"
 
 if compgen -G "$BIN/*.bundle" >/dev/null; then
   echo "warning: SwiftPM resource bundles found in $BIN (not expected; the app loads resources from Contents/Resources)"

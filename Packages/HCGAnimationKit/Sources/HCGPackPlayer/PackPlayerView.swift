@@ -95,7 +95,7 @@ public final class PackPlayerView: NSView {
     private let videoLayer = AVPlayerLayer()
     private var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
-    private var asset: AVURLAsset?
+    private var asset: AVAsset?
     private var observations: [NSKeyValueObservation] = []
     private var endObserver: NSObjectProtocol?
     private var failObserver: NSObjectProtocol?
