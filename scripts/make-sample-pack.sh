@@ -47,6 +47,7 @@ PACK="$ROOT/Samples/OrbitalCommand.hcgpack"
 "$HCGPACK" set "$PACK" --placement app-background --zoom 1 --center-x 0.5 --center-y 0.52 --reduce-motion still --low-power still >/dev/null
 "$HCGPACK" set "$PACK" --placement banner --zoom 1.15 --center-x 0.5 --center-y 0.52 --speed 0.75 --reduce-motion still --low-power still >/dev/null
 "$HCGPACK" set "$PACK" --placement loading-screen --scaling fit --background-color "#080C12" --speed 1.5 --reduce-motion still --low-power play >/dev/null
+"$HCGPACK" set "$PACK" --placement screen-saver --scaling fill --still-time "$POSTER_TIME" --reduce-motion still --low-power still >/dev/null
 "$HCGPACK" set "$PACK" --placement desktop --make-default >/dev/null
 "$HCGPACK" validate "$PACK"
 

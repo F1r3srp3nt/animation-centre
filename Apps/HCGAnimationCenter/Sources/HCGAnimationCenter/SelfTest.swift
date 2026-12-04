@@ -84,12 +84,16 @@ enum SelfTest {
         let env = environment()
         print("HCG Animation Center self-test \(AppInfo.version) — \(env.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: " "))")
 
+        section = "audio (idle)"; print("== \(section)")
+        await audioIdle()
         section = "library and import"; print("== \(section)")
         await libraryAndImport(model, paths: paths)
         section = "placements"; print("== \(section)")
         await placements(model)
         section = "desktop"; print("== \(section)")
         await desktop(model, cycles: cycles)
+        section = "audio"; print("== \(section)")
+        await audio(model, paths: paths)
         section = "editor lifecycle"; print("== \(section)")
         editorLifecycle()
         section = "catalog"; print("== \(section)")
@@ -456,9 +460,10 @@ enum SelfTest {
         let leftOnScreen = ourDesktopWindows().count
         let leaked = weakWindows.filter { $0.object != nil }.count
         let footprintAfter = footprintMB()
-        record("Repeated apply/stop ×\(cycles)", allPlayed && allStopped && leftOnScreen == 0 && leaked == 0 && footprintAfter - footprintBefore < 200,
-               String(format: "played every time %@, stopped every time %@, windows left %d, window objects alive %d/%d, memory %.0f → %.0f MB",
-                      "\(allPlayed)", "\(allStopped)", leftOnScreen, leaked, weakWindows.count, footprintBefore, footprintAfter))
+        let livePlayers = PackPlayerView.livePlayerCount
+        record("Repeated apply/stop ×\(cycles)", allPlayed && allStopped && leftOnScreen == 0 && leaked == 0 && livePlayers == 0 && footprintAfter - footprintBefore < 200,
+               String(format: "played every time %@, stopped every time %@, windows left %d, window objects alive %d/%d, AVPlayers alive %d, memory %.0f → %.0f MB",
+                      "\(allPlayed)", "\(allStopped)", leftOnScreen, leaked, weakWindows.count, livePlayers, footprintBefore, footprintAfter))
         record("System wallpaper still unchanged after repeated apply/stop", desktopImages() == imagesBefore, "")
     }
 
@@ -474,6 +479,114 @@ enum SelfTest {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
         }
         return kr == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : -1
+    }
+
+    // MARK: Audio
+
+    /// The app running with no wallpaper: no audio I/O at all.
+    static func audioIdle() async {
+        let out = AudioActivity.defaultOutput()
+        extraEnvironment["audioOutputDevice"] = out.map { "\($0.name) (running somewhere: \($0.runningSomewhere))" } ?? "none"
+        extraEnvironment["perProcessAudioAPI"] = AudioActivity.isSupported ? "yes (macOS 14.2+)" : "no"
+        guard AudioActivity.isSupported else { skip("App idle: no audio I/O", "per-process audio objects need macOS 14.2"); return }
+        let s = await AudioActivity.sampleSelf(seconds: 2)
+        record("App running without wallpaper: no audio output or input", !s.sawOutput && !s.sawInput,
+               "\(s.samples) samples over 2 s; output \(s.sawOutput), input \(s.sawInput)")
+    }
+
+    static func audio(_ model: AppModel, paths: AppPaths) async {
+        guard let tone = BundledResources.selfTestClipWithSound else {
+            record("Audio test clip present", false, "Resources/SelfTest/tone-test.mp4 missing")
+            return
+        }
+        let fm = FileManager.default
+        let work = paths.root.appendingPathComponent("audio", isDirectory: true)
+        try? fm.createDirectory(at: work, withIntermediateDirectories: true)
+        let sourceTracks = (try? await AVURLAsset(url: tone).loadTracks(withMediaType: .audio).count) ?? -1
+
+        // 1. Import removes the sound track (video untouched).
+        let input = work.appendingPathComponent("Clip with sound.mp4")
+        try? fm.copyItem(at: tone, to: input)
+        do {
+            let (pack, folder) = try await MediaImporter.importFile(input, into: model.paths.library)
+            let media = folder.appendingPathComponent(pack.media.file)
+            let audio = (try? await AVURLAsset(url: media).loadTracks(withMediaType: .audio).count) ?? -1
+            let video = (try? await AVURLAsset(url: media).loadTracks(withMediaType: .video).count) ?? -1
+            record("Import keeps the video track only", sourceTracks == 1 && audio == 0 && video == 1,
+                   "source audio tracks \(sourceTracks) → imported audio \(audio), video \(video)")
+        } catch { record("Import keeps the video track only", false, error.localizedDescription) }
+
+        // A pack whose media still HAS a sound track (as packs imported by 0.1.0 do).
+        let legacy = work.appendingPathComponent("WithSound.hcgpack", isDirectory: true)
+        try? fm.createDirectory(at: legacy, withIntermediateDirectories: true)
+        try? fm.copyItem(at: tone, to: legacy.appendingPathComponent("media.mp4"))
+        guard let legacyPack = try? AnimationPack.assemble(in: legacy, name: "With sound", mediaFile: "media.mp4", width: 640,
+                                                            height: 360, duration: 6, posterFile: nil, posterTime: 0) else {
+            record("Pack with a sound track", false, "could not be assembled")
+            return
+        }
+        try? legacyPack.writeManifest(to: legacy)
+
+        let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 480, height: 270), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.orderFrontRegardless()
+
+        // 2. Control: what 0.1.0 did — an AVPlayer on the file, muted, volume 0.
+        var control = "not measured"
+        if AudioActivity.isSupported {
+            let player = AVPlayer(url: legacy.appendingPathComponent("media.mp4"))
+            player.isMuted = true
+            player.volume = 0
+            let layer = AVPlayerLayer(player: player)
+            layer.frame = window.contentView!.bounds
+            window.contentView!.wantsLayer = true
+            window.contentView!.layer?.addSublayer(layer)
+            player.play()
+            let c = await AudioActivity.sampleSelf(seconds: 3)
+            player.pause()
+            player.replaceCurrentItem(with: nil)
+            layer.removeFromSuperlayer()
+            control = "muted AVPlayer with the sound track enabled ran audio output: \(c.sawOutput)"
+            extraEnvironment["controlMutedPlayerAudioOutput"] = "\(c.sawOutput)"
+            await sleep(3) // let any audio I/O wind down before measuring the new path
+        }
+
+        // 3. The renderer (desktop, preview, screen saver, bundled apps) on the same media.
+        let view = PackPlayerView(frame: window.contentView!.bounds)
+        window.contentView = view
+        view.load(pack: legacyPack, folder: legacy, placement: .desktop)
+        view.display = .playing
+        let playing = await wait(8) { view.state == .playing }
+        let t0 = view.currentTime ?? -1
+        let s = await AudioActivity.sampleSelf(seconds: 3)
+        let t1 = view.currentTime ?? -1
+        let silentOK = !AudioActivity.isSupported || (!s.sawOutput && !s.sawInput)
+        record("Renderer plays a clip that has a sound track with no audio track in the player",
+               playing && t1 > t0 + 1 && view.playingAudioTrackCount == 0 && silentOK,
+               "state \(view.state.label), time \(String(format: "%.2f→%.2f", t0, t1)), audio tracks in item \(view.playingAudioTrackCount.map(String.init) ?? "?"), process audio output \(s.sawOutput), input \(s.sawInput) (\(s.samples) samples) · control: \(control)")
+        view.unload()
+        window.orderOut(nil)
+        window.close()
+
+        // 4. On the desktop, looping, then switching and stopping releases every player.
+        let d = model.desktop
+        d.apply(pack: legacyPack, folder: legacy)
+        let desktopPlaying = await wait(10) { d.status == .playing }
+        let ds = await AudioActivity.sampleSelf(seconds: 3)
+        let loopPack = model.items.first?.pack
+        if let first = model.items.first { d.apply(pack: first.pack, folder: first.folder) }
+        _ = await wait(10) { d.status == .playing }
+        let afterSwitch = PackPlayerView.livePlayerCount
+        d.stop()
+        await sleep(1)
+        let afterStop = PackPlayerView.livePlayerCount
+        record("Desktop wallpaper with a sound track is silent; switching and stopping release players",
+               desktopPlaying && (!AudioActivity.isSupported || (!ds.sawOutput && !ds.sawInput)) && afterSwitch <= NSScreen.screens.count && afterStop == 0,
+               "desktop playing \(desktopPlaying), audio output \(ds.sawOutput), input \(ds.sawInput); live players after switching to \(loopPack?.name ?? "?") \(afterSwitch), after stop \(afterStop)")
+        let after = await AudioActivity.sampleSelf(seconds: 1.5)
+        if AudioActivity.isSupported {
+            record("No audio I/O after stopping", !after.sawOutput && !after.sawInput, "output \(after.sawOutput), input \(after.sawInput)")
+        }
     }
 
     // MARK: Editor lifecycle

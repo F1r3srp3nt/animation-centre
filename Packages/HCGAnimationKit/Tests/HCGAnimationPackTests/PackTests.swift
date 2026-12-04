@@ -37,6 +37,7 @@ final class AnimationPackTests: XCTestCase {
         XCTAssertEqual(read.placement(.appBackground)?.preset.scaling, .crop)
         XCTAssertEqual(read.placement(.banner)?.preset.scaling, .crop)
         XCTAssertEqual(read.placement(.loadingScreen)?.preset.scaling, .fit)
+        XCTAssertEqual(read.placement(.screenSaver)?.preset.scaling, .fill)
         XCTAssertNotEqual(read.placement(.appBackground)?.preset.crop, read.placement(.banner)?.preset.crop)
         for p in read.orderedPlacements {
             XCTAssertEqual(p.preset.mediaFile, "media.mp4")
@@ -132,9 +133,21 @@ final class AnimationPackTests: XCTestCase {
         d["somethingNew"] = ["x": 1]
         d["defaultPlacement"] = "watch-face"
         let read = try AnimationPack.read(dictionary: d)
-        XCTAssertEqual(read.placements.count, 4)
+        XCTAssertEqual(read.placements.count, PlacementID.allCases.count)
         XCTAssertTrue(read.warnings.contains { $0.contains("watch-face") && $0.contains("ignored") })
         XCTAssertEqual(read.defaultPlacement, .desktop, "falls back to the first placement in canonical order")
+    }
+
+    func testPackWithoutScreenSaverPlacementStillReads() throws {
+        // Packs written before the screen-saver placement existed (0.1.0) keep working.
+        let (pack, _) = try makePack()
+        var d = pack.dictionary().objectValue!
+        var pl = d["placements"]!.objectValue!
+        pl.removeValue(forKey: "screen-saver")
+        d["placements"] = .object(pl)
+        let read = try AnimationPack.read(dictionary: d)
+        XCTAssertNil(read.placement(.screenSaver))
+        XCTAssertEqual(read.placements.count, 4)
     }
 
     func testExportBackgroundPresetForIOS() throws {

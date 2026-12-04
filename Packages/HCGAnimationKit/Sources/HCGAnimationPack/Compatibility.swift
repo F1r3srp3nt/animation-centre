@@ -43,7 +43,7 @@ public struct PlatformSupport: Sendable {
     public var cells: [String: Cell]
 
     public static let columns: [(id: String, title: String)] =
-        PlacementID.allCases.map { ($0.rawValue, $0.title) } + [("lock-screen", "Lock Screen (milestone)")]
+        PlacementID.allCases.map { ($0.rawValue, $0.title) } + [("lock-screen", "Lock Screen")]
 
     private static func c(_ l: SupportLevel, _ n: String) -> Cell { Cell(level: l, note: n) }
 
@@ -53,13 +53,15 @@ public struct PlatformSupport: Sendable {
             "app-background": c(.renders, "HCGPackPlayer in any Mac app; proven by the Maker-built demo"),
             "banner": c(.renders, "HCGPackPlayer (same renderer, crop placement)"),
             "loading-screen": c(.renders, "HCGPackPlayer (same renderer, fit placement)"),
-            "lock-screen": c(.research, "no public API; separate milestone with its own restore tests"),
+            "screen-saver": c(.rendererExists, "HCG Animation.saver (ScreenSaver.framework), silent; built and run on CI VMs, not yet observed on a real Mac"),
+            "lock-screen": c(.rendererExists, "no API for video on the Lock Screen itself: animation shows when the screen saver runs on a locked session; still frame via the system wallpaper (opt-in)"),
         ]),
         PlatformSupport(platform: "iOS / iPadOS (App Store apps)", adapter: "HCGBackgroundKit (UIKit) reads each placement's embedded preset v1", cells: [
             "desktop": c(.notPossible, "apps cannot set a video Home Screen wallpaper"),
             "app-background": c(.rendererExists, "HCGBackgroundView renders the embedded preset; pack reader adapter planned"),
             "banner": c(.rendererExists, "as above"),
             "loading-screen": c(.rendererExists, "as above"),
+            "screen-saver": c(.notPossible, "iOS has no screen savers"),
             "lock-screen": c(.notPossible, "apps cannot set a video Lock Screen"),
         ]),
         PlatformSupport(platform: "iOS (jailbroken, HCG Animation Center tweak)", adapter: "Export placement → .hcgbackground → tweak import", cells: [
@@ -67,6 +69,7 @@ public struct PlatformSupport: Sendable {
             "app-background": c(.rendererExists, "HCGBackgroundKit, as for App Store apps"),
             "banner": c(.rendererExists, "HCGBackgroundKit"),
             "loading-screen": c(.rendererExists, "HCGBackgroundKit"),
+            "screen-saver": c(.notPossible, "iOS has no screen savers"),
             "lock-screen": c(.research, "tweak's Lock Screen surface is experimental and off by default"),
         ]),
         PlatformSupport(platform: "Windows 10/11", adapter: "planned: desktop host window behind icons (WorkerW) + Media Foundation", cells: [
@@ -74,6 +77,7 @@ public struct PlatformSupport: Sendable {
             "app-background": c(.planned, "WinUI MediaPlayerElement / WebView2"),
             "banner": c(.planned, "as above"),
             "loading-screen": c(.planned, "as above"),
+            "screen-saver": c(.planned, ".scr screen saver"),
             "lock-screen": c(.notPossible, "Windows lock screen takes still images only"),
         ]),
         PlatformSupport(platform: "Linux", adapter: "planned: GStreamer; X11 desktop window / Wayland layer-shell", cells: [
@@ -81,6 +85,7 @@ public struct PlatformSupport: Sendable {
             "app-background": c(.planned, "GStreamer / GTK video widget"),
             "banner": c(.planned, "as above"),
             "loading-screen": c(.planned, "as above"),
+            "screen-saver": c(.planned, "XScreenSaver hack / desktop-specific"),
             "lock-screen": c(.notPossible, "depends on the screen locker; not portable"),
         ]),
         PlatformSupport(platform: "Android", adapter: "planned: WallpaperService + Media3 ExoPlayer", cells: [
@@ -88,6 +93,7 @@ public struct PlatformSupport: Sendable {
             "app-background": c(.planned, "Media3 PlayerView"),
             "banner": c(.planned, "as above"),
             "loading-screen": c(.planned, "as above"),
+            "screen-saver": c(.planned, "DreamService (screen saver while charging)"),
             "lock-screen": c(.planned, "live wallpaper can apply to the lock screen on most devices"),
         ]),
         PlatformSupport(platform: "Web", adapter: "planned: <video muted playsinline> + object-fit (mapping in the iOS project's PRESET-FORMAT.md)", cells: [
@@ -95,6 +101,7 @@ public struct PlatformSupport: Sendable {
             "app-background": c(.planned, "fill → cover, fit → contain, crop → transform"),
             "banner": c(.planned, "as above"),
             "loading-screen": c(.planned, "as above"),
+            "screen-saver": c(.notPossible, "—"),
             "lock-screen": c(.notPossible, "—"),
         ]),
     ]

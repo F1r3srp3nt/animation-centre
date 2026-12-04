@@ -67,6 +67,17 @@ enum BundledResources {
 
     static var samplePack: URL? { samplesFolder?.appendingPathComponent("OrbitalCommand.hcgpack", isDirectory: true) }
     static var localCatalog: URL? { samplesFolder?.appendingPathComponent("catalog.local.json") }
+
+    /// A 6-second clip WITH a sound track, used only by the self-test's audio checks.
+    static var selfTestClipWithSound: URL? {
+        let fm = FileManager.default
+        if let r = Bundle.main.resourceURL?.appendingPathComponent("SelfTest/tone-test.mp4"), fm.fileExists(atPath: r.path) { return r }
+        if let repo = samplesFolder?.deletingLastPathComponent() {
+            let r = repo.appendingPathComponent("Apps/HCGAnimationCenter/Resources/SelfTest/tone-test.mp4")
+            if fm.fileExists(atPath: r.path) { return r }
+        }
+        return nil
+    }
 }
 
 /// User settings (UserDefaults).

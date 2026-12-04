@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "HCGAnimationPack", targets: ["HCGAnimationPack"]),
         .library(name: "HCGPackPlayer", targets: ["HCGPackPlayer"]),
         .executable(name: "hcgpack", targets: ["hcgpack"]),
+        .executable(name: "hcg-audio-probe", targets: ["hcg-audio-probe"]),
     ],
     targets: [
         .target(name: "HCGBackgroundCore", path: "Sources/HCGBackgroundCore", publicHeadersPath: "include",
@@ -30,9 +31,11 @@ let package = Package(
                 .linkedFramework("AppKit", .when(platforms: [.macOS])),
                 .linkedFramework("AVFoundation", .when(platforms: [.macOS])),
                 .linkedFramework("QuartzCore", .when(platforms: [.macOS])),
+                .linkedFramework("CoreAudio", .when(platforms: [.macOS])),
             ]
         ),
         .executableTarget(name: "hcgpack", dependencies: ["HCGAnimationPack"], path: "Sources/hcgpack"),
+        .executableTarget(name: "hcg-audio-probe", dependencies: ["HCGPackPlayer"], path: "Sources/hcg-audio-probe"),
         .testTarget(
             name: "HCGAnimationPackTests",
             dependencies: ["HCGAnimationPack", "HCGBackgroundCore"],

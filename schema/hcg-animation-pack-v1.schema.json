@@ -45,7 +45,8 @@
         "desktop": { "$ref": "#/$defs/placement" },
         "app-background": { "$ref": "#/$defs/placement" },
         "banner": { "$ref": "#/$defs/placement" },
-        "loading-screen": { "$ref": "#/$defs/placement" }
+        "loading-screen": { "$ref": "#/$defs/placement" },
+        "screen-saver": { "$ref": "#/$defs/placement" }
       }
     }
   },

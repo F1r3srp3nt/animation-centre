@@ -6,10 +6,10 @@
       "baseURL": "OrbitalCommand.hcgpack/",
       "files": [
         {
-          "bytes": 5905,
+          "bytes": 7159,
           "file": "pack.json",
           "role": "manifest",
-          "sha256": "a8b25c69e92b1cdba22e68905a966516c27b53a29c732ef24ae090dcba0427aa"
+          "sha256": "f8bb8706dec5d3c7247595f3e481a0d13b4b0d0673777d29b9a1b47d03bb2655"
         },
         {
           "bytes": 3319168,

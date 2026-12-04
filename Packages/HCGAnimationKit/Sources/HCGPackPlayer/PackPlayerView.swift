@@ -102,6 +102,15 @@ public final class PackPlayerView: NSView {
     private var timeObserver: Any?
     private var generation = 0
     private var stillTask: Task<Void, Never>?
+    private var prepareTask: Task<Void, Never>?
+
+    /// Every AVPlayer this renderer creates, held weakly: tests and diagnostics use it to prove that players are
+    /// released when a wallpaper changes, stops, or the app quits.
+    private static let livePlayerTable = NSHashTable<AVQueuePlayer>.weakObjects()
+    public static var livePlayerCount: Int { livePlayerTable.allObjects.count }
+
+    /// Audio tracks in the item currently playing (always 0: see SilentVideo). Nil before the item is ready.
+    public private(set) var playingAudioTrackCount: Int?
 
     public override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -171,9 +180,11 @@ public final class PackPlayerView: NSView {
         state = .empty
     }
 
-    /// Frees the decoder (the still stays). The next `.playing` builds it again.
+    /// Frees the decoder and the player (the still stays). The next `.playing` builds it again.
     public func releasePlayer(keepState: Bool = false) {
         generation += 1
+        prepareTask?.cancel()
+        prepareTask = nil
         if let timeObserver, let player { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         observations.forEach { $0.invalidate() }
@@ -186,10 +197,12 @@ public final class PackPlayerView: NSView {
         looper = nil
         player?.pause()
         player?.removeAllItems()
+        player?.replaceCurrentItem(with: nil)
         player = nil
         videoLayer.player = nil
         videoLayer.isHidden = true
         asset = nil
+        playingAudioTrackCount = nil
         if !keepState { showStillState(stillReason) }
     }
 
@@ -266,20 +279,55 @@ public final class PackPlayerView: NSView {
         generation += 1
         let gen = generation
         state = .loading
-        let asset = AVURLAsset(url: url)
+        let qp = AVQueuePlayer()
+        // Silent background playback. The item has no audio track at all (SilentVideo); these are belt and braces.
+        qp.isMuted = true
+        qp.volume = 0
+        qp.allowsExternalPlayback = false               // never AirPlay
+        qp.preventsDisplaySleepDuringVideoPlayback = false // a wallpaper must not keep the display awake
+        qp.actionAtItemEnd = preset.loops ? .advance : .pause
+        qp.defaultRate = Float(preset.speed)
+        Self.livePlayerTable.add(qp)
+        observations.append(videoLayer.observe(\.isReadyForDisplay, options: [.new]) { [weak self] layer, _ in
+            let ready = layer.isReadyForDisplay
+            Task { @MainActor [weak self] in
+                guard let self, self.generation == gen else { return }
+                self.videoLayer.isHidden = !ready
+                self.refreshState()
+            }
+        })
+        observations.append(qp.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.generation == gen else { return }
+                self.refreshState()
+            }
+        })
+        player = qp
+        videoLayer.player = qp
+        layoutLayers()
+        updateTimeObserver()
+        // Prepare the video-only composition off the main thread, then attach it (or show the still on failure).
+        prepareTask = Task { [weak self] in
+            do {
+                let composition = try await SilentVideo.asset(for: url)
+                let audio = await SilentVideo.audioTrackCount(composition)
+                guard let self, !Task.isCancelled, self.generation == gen, self.player === qp else { return }
+                self.playingAudioTrackCount = audio
+                self.attach(composition, to: qp, preset: preset, generation: gen)
+            } catch {
+                guard let self, !Task.isCancelled, self.generation == gen else { return }
+                self.fail((error as? PackError)?.message ?? error.localizedDescription)
+            }
+        }
+    }
+
+    private func attach(_ asset: AVAsset, to qp: AVQueuePlayer, preset: BackgroundPreset, generation gen: Int) {
         self.asset = asset
         let item = AVPlayerItem(asset: asset)
         let start = CMTime(seconds: preset.trimStart, preferredTimescale: 600)
         let end = CMTime(seconds: preset.trimEnd, preferredTimescale: 600)
-        let range = CMTimeRange(start: start, end: end)
-        let qp = AVQueuePlayer()
-        qp.isMuted = true
-        qp.volume = 0
-        qp.preventsDisplaySleepDuringVideoPlayback = false
-        qp.actionAtItemEnd = preset.loops ? .advance : .pause
-        qp.defaultRate = Float(preset.speed)
         if preset.loops {
-            let looper = AVPlayerLooper(player: qp, templateItem: item, timeRange: range)
+            let looper = AVPlayerLooper(player: qp, templateItem: item, timeRange: CMTimeRange(start: start, end: end))
             self.looper = looper
             observations.append(looper.observe(\.status, options: [.new]) { [weak self] l, _ in
                 let failed = l.status == .failed
@@ -319,24 +367,7 @@ public final class PackPlayerView: NSView {
                 self.fail(message ?? "playback stopped")
             }
         }
-        observations.append(videoLayer.observe(\.isReadyForDisplay, options: [.new]) { [weak self] layer, _ in
-            let ready = layer.isReadyForDisplay
-            Task { @MainActor [weak self] in
-                guard let self, self.generation == gen else { return }
-                self.videoLayer.isHidden = !ready
-                self.refreshState()
-            }
-        })
-        observations.append(qp.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
-            Task { @MainActor [weak self] in
-                guard let self, self.generation == gen else { return }
-                self.refreshState()
-            }
-        })
-        player = qp
-        videoLayer.player = qp
-        layoutLayers()
-        updateTimeObserver()
+        if display == .playing { qp.play() }
     }
 
     private func restartOnce() {

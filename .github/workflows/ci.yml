@@ -77,6 +77,16 @@ jobs:
           vtool -show-build "$APP/Contents/MacOS/HCGAnimationCenter" | grep -E 'platform|minos|sdk'
           codesign --verify --strict --deep --verbose=2 "$APP"
           ls -la "$APP/Contents/Resources"
+      - name: Silent by construction — no Now Playing, remote commands, audio engine, capture or microphone
+        run: |
+          APP="$OUT/HCG Animation Center.app"
+          for bin in "$APP/Contents/MacOS/HCGAnimationCenter" "$OUT/hcg-audio-probe"; do
+            echo "== $bin"; otool -L "$bin" | sed 1d
+            if otool -L "$bin" | grep -E "MediaPlayer.framework|AVFAudio.framework"; then echo "links a media-session/audio framework"; exit 1; fi
+            if nm -u "$bin" | grep -E 'MPNowPlayingInfoCenter|MPRemoteCommandCenter|AVAudioEngine|AVAudioSession|AVAudioRecorder|AVCaptureDevice|AVCaptureSession'; then echo "references a forbidden API"; exit 1; fi
+          done
+          if /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$APP/Contents/Info.plist" 2>/dev/null; then echo "asks for the microphone"; exit 1; fi
+          echo "OK: no MediaPlayer, AVFAudio, audio engine/session, capture or microphone usage"
       - name: Self-test — library import, desktop apply/stop x20, displays, sleep/wake, policies, restore
         timeout-minutes: 20
         run: |
@@ -116,7 +126,8 @@ jobs:
           osascript -e 'tell application id "com.hakmicapitalgroup.animationcenter.mac" to quit' || pkill -f HCGAnimationCenter
       - name: Package for download (zip with ditto)
         run: |
-          cd "$OUT" && ditto -c -k --sequesterRsrc --keepParent "HCG Animation Center.app" "HCG-Animation-Center-mac.zip"
+          cd "$OUT" && mkdir -p bundle && cp -R "HCG Animation Center.app" hcg-audio-probe bundle/ && cp ../scripts/airpods-switch-test.sh bundle/ 2>/dev/null || cp "$GITHUB_WORKSPACE/scripts/airpods-switch-test.sh" bundle/
+          cd "$OUT/bundle" && ditto -c -k --sequesterRsrc . "../HCG-Animation-Center-mac.zip" && cd "$OUT"
           shasum -a 256 HCG-Animation-Center-mac.zip | tee HCG-Animation-Center-mac.zip.sha256
       - name: Upload
         if: always()

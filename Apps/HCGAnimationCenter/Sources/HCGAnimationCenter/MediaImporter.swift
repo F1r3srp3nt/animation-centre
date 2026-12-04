@@ -14,6 +14,7 @@ import AppKit
 import AVFoundation
 import Foundation
 import HCGAnimationPack
+import HCGPackPlayer
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -90,7 +91,7 @@ enum MediaImporter {
                 }
                 mediaName = "media.\(ext == "m4v" ? "mp4" : ext)"
                 origin = "video"
-                try fm.copyItem(at: source, to: staging.appendingPathComponent(mediaName))
+                try await copyVideoOnly(source, to: staging.appendingPathComponent(mediaName))
             }
             let info = try await probe(staging.appendingPathComponent(mediaName))
             let posterTime = min(1.0, info.duration / 2)
@@ -110,6 +111,29 @@ enum MediaImporter {
             try? fm.removeItem(at: staging)
             throw error
         }
+    }
+
+    /// Copies a movie keeping only its video track (backgrounds never play sound — same rule as the iOS importer).
+    /// Files without audio are copied byte for byte; files with audio are re-muxed without re-encoding.
+    static func copyVideoOnly(_ source: URL, to output: URL) async throws {
+        let asset = AVURLAsset(url: source)
+        let audio = (try? await asset.loadTracks(withMediaType: .audio).count) ?? 0
+        guard audio > 0 else {
+            try FileManager.default.copyItem(at: source, to: output)
+            return
+        }
+        let composition = try await SilentVideo.asset(for: source)
+        guard let export = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetPassthrough) else {
+            throw ImportError(message: "\(source.lastPathComponent): the sound track could not be removed.")
+        }
+        export.outputURL = output
+        export.outputFileType = output.pathExtension.lowercased() == "mov" ? .mov : .mp4
+        export.shouldOptimizeForNetworkUse = true
+        await export.export()
+        guard export.status == .completed else {
+            throw ImportError(message: "\(source.lastPathComponent): the sound track could not be removed (\(export.error?.localizedDescription ?? "export failed")).")
+        }
+        EventLog.shared.log("import: removed \(audio) audio track(s) from \(source.lastPathComponent) (video kept unchanged)")
     }
 
     /// Writes the frame at `seconds` as a JPEG.

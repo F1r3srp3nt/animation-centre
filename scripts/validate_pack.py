@@ -74,7 +74,7 @@ def validate_pack(folder):
     verify_file(folder, media, "media")
     for x in files.values():
         verify_file(folder, x, "files")
-    known = ["desktop", "app-background", "banner", "loading-screen"]
+    known = ["desktop", "app-background", "banner", "loading-screen", "screen-saver"]
     placements = pack.get("placements", {})
     for key, placement in placements.items():
         if key not in known:

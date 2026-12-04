@@ -39,6 +39,9 @@ sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" -e "s/__COMMIT__/$COMM
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp -R "$ROOT/Samples/OrbitalCommand.hcgpack" "$APP/Contents/Resources/Samples/"
 cp "$ROOT/Samples/catalog.local.json" "$APP/Contents/Resources/Samples/"
+mkdir -p "$APP/Contents/Resources/SelfTest"
+cp "$PKG/Resources/SelfTest/tone-test.mp4" "$APP/Contents/Resources/SelfTest/"
+cp "$PKG/Resources/hcg-logo.png" "$APP/Contents/Resources/hcg-logo.png"
 
 ICONSET="$(mktemp -d)/AppIcon.iconset"
 mkdir -p "$ICONSET"
@@ -54,6 +57,12 @@ fi
 
 codesign --force --sign - --timestamp=none "$APP"
 codesign --verify --strict --deep "$APP"
+
+echo "== hcg-audio-probe (read-only audio activity probe, shipped next to the app, not inside it)"
+KIT="$ROOT/Packages/HCGAnimationKit"
+swift build -c release --package-path "$KIT" --product hcg-audio-probe ${ARCHS[@]+"${ARCHS[@]}"}
+cp "$(swift build -c release --package-path "$KIT" --product hcg-audio-probe ${ARCHS[@]+"${ARCHS[@]}"} --show-bin-path)/hcg-audio-probe" "$OUT/hcg-audio-probe"
+codesign --force --sign - --timestamp=none "$OUT/hcg-audio-probe"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 echo "== built $APP"
 echo "   version $VERSION ($BUILD) commit $COMMIT, $(lipo -archs "$APP/Contents/MacOS/HCGAnimationCenter")"

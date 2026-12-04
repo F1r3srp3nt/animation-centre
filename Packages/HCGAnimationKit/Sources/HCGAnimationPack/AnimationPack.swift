@@ -22,6 +22,9 @@ public enum PlacementID: String, CaseIterable, Sendable, Identifiable, Comparabl
     case appBackground = "app-background"
     case banner
     case loadingScreen = "loading-screen"
+    /// The macOS screen saver module (also what shows while a signed-in session is locked and the saver runs).
+    /// Added in kit 0.2.0 as a minor addition to format v1: older readers ignore it.
+    case screenSaver = "screen-saver"
 
     public var id: String { rawValue }
 
@@ -31,6 +34,7 @@ public enum PlacementID: String, CaseIterable, Sendable, Identifiable, Comparabl
         case .appBackground: return "App Background"
         case .banner: return "Banner"
         case .loadingScreen: return "Loading Screen"
+        case .screenSaver: return "Screen Saver"
         }
     }
 
@@ -393,6 +397,8 @@ public struct PlacementTemplate: Sendable {
                           backgroundColor: "#000000", reduceMotion: .still, lowPower: .still),
         PlacementTemplate(id: .loadingScreen, canvas: CanvasSize(width: 1179, height: 2556), scaling: .fit,
                           backgroundColor: "#080C12", reduceMotion: .still, lowPower: .play),
+        PlacementTemplate(id: .screenSaver, canvas: CanvasSize(width: 3456, height: 2234), scaling: .fill,
+                          backgroundColor: "#000000", reduceMotion: .still, lowPower: .still),
     ]
 
     public static func template(_ id: PlacementID) -> PlacementTemplate { defaults.first { $0.id == id }! }
