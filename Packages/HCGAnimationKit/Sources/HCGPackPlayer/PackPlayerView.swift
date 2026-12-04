@@ -110,6 +110,13 @@ public final class PackPlayerView: NSView {
     private static let livePlayerTable = NSHashTable<AVQueuePlayer>.weakObjects()
     public static var livePlayerCount: Int { livePlayerTable.allObjects.count }
 
+    /// What each live player still holds (diagnostics: a released player must hold no item, i.e. no decoder).
+    public static var livePlayerDetails: [String] {
+        livePlayerTable.allObjects.map {
+            "items=\($0.items().count) current=\($0.currentItem != nil) rate=\($0.rate) retain=\(CFGetRetainCount($0))"
+        }
+    }
+
     /// Audio tracks in the item currently playing (always 0: see SilentVideo). Nil before the item is ready.
     public private(set) var playingAudioTrackCount: Int?
 

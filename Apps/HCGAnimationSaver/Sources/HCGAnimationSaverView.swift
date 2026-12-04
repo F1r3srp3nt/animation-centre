@@ -129,6 +129,8 @@ final class HCGAnimationSaverView: ScreenSaverView {
 
     // MARK: Diagnostics (read by HCG Animation Center's tests through KVC; also logged)
 
+    @objc class var hcgLivePlayerCount: Int { PackPlayerView.livePlayerCount }
+
     @objc var hcgDiagnostics: [String: Any] {
         [
             "pack": pack?.name ?? "",
@@ -139,6 +141,7 @@ final class HCGAnimationSaverView: ScreenSaverView {
             "videoOnScreen": playerView?.isVideoOnScreen ?? false,
             "still": playerView?.hasStillImage ?? false,
             "livePlayers": PackPlayerView.livePlayerCount,
+            "livePlayerDetails": PackPlayerView.livePlayerDetails.joined(separator: " | "),
         ]
     }
 

@@ -41,10 +41,20 @@ DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
         let after = diag()
         let released = (after["livePlayers"] as? Int) == 0
         if !released && waited < 5 { waited += 0.25; DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: check); return }
-        print("live players while running: \(peak); after stopAnimation (\(waited) s): \(after["livePlayers"] ?? "?"), state=\(after["state"] ?? "?")")
+        print("live players while running: \(peak); after stopAnimation (\(waited) s): \(after["livePlayers"] ?? "?") [\(after["livePlayerDetails"] ?? "")], state=\(after["state"] ?? "?")")
+        if !released {
+            // Diagnostic phase: does tearing the view down free it (held by the visible view) or not (a leak)?
+            window.contentView = nil
+            window.orderOut(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                let cls2 = bundle.principalClass as? NSObject.Type
+                let count = (cls2?.value(forKey: "hcgLivePlayerCount") as? Int) ?? -1
+                print("after removing the saver view: live players \(count)")
+            }
+        }
         let ok = playing && released && peak == 1
         print(ok ? "PASS saver plays (time \(String(format: "%.2f→%.2f", t0, t1)), 0 audio tracks, 1 player) and releases its player" : "FAIL saver playing=\(playing) released=\(released) players while running=\(peak)")
-        exit(ok ? 0 : 1)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (released ? 0 : 3.5)) { exit(ok ? 0 : 1) }
     }
     check()
 }
